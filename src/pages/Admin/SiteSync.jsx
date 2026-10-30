@@ -106,6 +106,7 @@ const SiteSyncContent = () => {
   const [conflicts, setConflicts] = useState({})
   const [loading, setLoading] = useState(true)
   const [showTest, setShowTest] = useState(false)
+  const [alerts, setAlerts] = useState({ failed: [], missing: [] })
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -180,6 +181,27 @@ const SiteSyncContent = () => {
     setMessage(r.ok
       ? { kind: 'ok', text: `ผูกหน้า id=${proposal.source_program_id} แล้ว — ยังไม่มีข้อมูลใดถูกเผยแพร่` }
       : { kind: 'error', text: errorText(r.data) })
+    await load()
+    setBusy(null)
+  }
+
+  const runNow = async () => {
+    setBusy('run')
+    setMessage({ kind: 'ok', text: 'กำลังตรวจข้อมูลจากเว็บคณะ อาจใช้เวลาสักครู่...' })
+    const r = await call('/api/site-sync/run', { method: 'POST', body: JSON.stringify({}) })
+    if (!r.ok) {
+      setMessage({ kind: 'error', text: errorText(r.data) })
+    } else if (!r.data.ok) {
+      // เว็บคณะล่มหรือโครงหน้าเปลี่ยน — ระบบหยุดไว้โดยไม่แก้ข้อมูล
+      setMessage({ kind: 'error', text: r.data.reason })
+    } else {
+      const d = r.data
+      const parts = [`อ่านสำเร็จ ${d.pages_ok} หน้า`, `เข้าคิวใหม่ ${d.inserted} รายการ`]
+      if (d.skipped) parts.push(`ข้าม ${d.skipped} รายการที่เคยตัดสินไปแล้ว`)
+      if (d.pages_failed) parts.push(`อ่านไม่สำเร็จ ${d.pages_failed} หน้า`)
+      setMessage({ kind: 'ok', text: parts.join(' · ') })
+      setAlerts({ failed: d.failed || [], missing: d.missing_sources || [] })
+    }
     await load()
     setBusy(null)
   }
@@ -332,9 +354,16 @@ const SiteSyncContent = () => {
         <p className="text-sm text-gray-600">
           ข้อมูลที่ดึงจากเว็บคณะจะมารออยู่ที่นี่ <b>ยังไม่ถูกเผยแพร่</b> จนกว่าจะกดอนุมัติทีละช่อง
         </p>
-        <button onClick={load} className="ml-auto text-xs px-3 py-1.5 rounded-lg border border-gray-200 inline-flex items-center gap-1 hover:bg-gray-50">
-          <RefreshCw className="w-3.5 h-3.5" /> โหลดใหม่
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <button onClick={runNow} disabled={busy === 'run'}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-pnru text-white font-medium inline-flex items-center gap-1 disabled:opacity-50">
+            <RefreshCw className={`w-3.5 h-3.5 ${busy === 'run' ? 'animate-spin' : ''}`} />
+            {busy === 'run' ? 'กำลังตรวจ...' : 'ตรวจข้อมูลล่าสุด'}
+          </button>
+          <button onClick={load} className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50">
+            โหลดคิวใหม่
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -344,6 +373,24 @@ const SiteSyncContent = () => {
           {message.kind === 'ok' ? <CheckCircle2 className="w-4 h-4 inline mr-1" />
             : <XCircle className="w-4 h-4 inline mr-1" />}
           {message.text}
+        </div>
+      )}
+
+      {(alerts.failed.length > 0 || alerts.missing.length > 0) && (
+        <div className="text-sm rounded-xl px-4 py-3 border bg-amber-50 border-amber-100 text-amber-900 space-y-1">
+          {alerts.missing.map((m) => (
+            <p key={m.source_program_id}>
+              <AlertTriangle className="w-4 h-4 inline mr-1" />
+              สาขาที่ผูกไว้ (id={m.source_program_id}) หายจากหน้ารายการของเว็บคณะ —
+              <b> ไม่ได้ลบข้อมูลของเรา</b> กรุณาตรวจว่าคณะย้ายหน้าหรือปิดหลักสูตรจริง
+            </p>
+          ))}
+          {alerts.failed.map((f) => (
+            <p key={f.source_program_id}>
+              <AlertTriangle className="w-4 h-4 inline mr-1" />
+              หน้า id={f.source_program_id} อ่านไม่สำเร็จ ({f.status}) — ข้ามไปก่อน ข้อมูลเดิมไม่ถูกแตะ
+            </p>
+          ))}
         </div>
       )}
 
