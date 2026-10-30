@@ -26,6 +26,7 @@ import AiSettings from './pages/Admin/AiSettings'
 import AdminSettings from './pages/Admin/Settings'
 import AdminLogs from './pages/Admin/Logs'
 import KnowledgeBase from './pages/Admin/KnowledgeBase'
+import SiteSync from './pages/Admin/SiteSync'
 import KnowledgeForm from './pages/Admin/KnowledgeForm'
 import ProtectedAdminRoute from './components/admin/auth/ProtectedAdminRoute'
 
@@ -70,6 +71,7 @@ function App() {
           <Route path="/admin/news/create" element={<NewsForm />} />
           <Route path="/admin/news/edit/:id" element={<NewsForm />} />
           <Route path="/admin/knowledge" element={<KnowledgeBase />} />
+          <Route path="/admin/site-sync" element={<SiteSync />} />
           <Route path="/admin/knowledge/create" element={<KnowledgeForm />} />
           <Route path="/admin/knowledge/edit/:id" element={<KnowledgeForm />} />
         </Route>
