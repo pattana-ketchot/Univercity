@@ -196,8 +196,9 @@ const SiteSyncContent = () => {
     if (!r.ok) {
       setMessage({ kind: 'error', text: errorText(r.data) })
     } else if (!r.data.ok) {
-      // เว็บคณะล่มหรือโครงหน้าเปลี่ยน — ระบบหยุดไว้โดยไม่แก้ข้อมูล
-      setMessage({ kind: 'error', text: r.data.reason })
+      // busy = งานตั้งเวลากำลังทำอยู่ ไม่ใช่ความผิดพลาด จึงไม่ขึ้นกล่องแดง
+      // ที่เหลือคือเว็บคณะล่มหรือโครงหน้าเปลี่ยน — ระบบหยุดไว้โดยไม่แก้ข้อมูล
+      setMessage({ kind: r.data.busy ? 'ok' : 'error', text: r.data.reason })
     } else {
       const d = r.data
       const parts = [`อ่านสำเร็จ ${d.pages_ok} หน้า`, `เข้าคิวใหม่ ${d.inserted} รายการ`]
