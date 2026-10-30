@@ -107,17 +107,21 @@ const SiteSyncContent = () => {
   const [loading, setLoading] = useState(true)
   const [showTest, setShowTest] = useState(false)
   const [alerts, setAlerts] = useState({ failed: [], missing: [] })
+  const [runs, setRuns] = useState([])
+  const [showRuns, setShowRuns] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [q, p, l] = await Promise.all([
+    const [q, p, l, r] = await Promise.all([
       call('/api/site-sync/pending?limit=200'),
       call('/api/site-sync/proposals'),
-      call('/api/site-sync/links')
+      call('/api/site-sync/links'),
+      call('/api/site-sync/runs?limit=20')
     ])
     if (q.ok) setQueue(q.data?.items || [])
     if (p.ok) setProposals(p.data || [])
     if (l.ok) setLinks(l.data || [])
+    if (r.ok) setRuns(r.data || [])
     if (!q.ok) setMessage({ kind: 'error', text: errorText(q.data) })
     setLoading(false)
   }, [])
@@ -474,6 +478,67 @@ const SiteSyncContent = () => {
           ไม่มีรายการรอตรวจ
         </div>
       )}
+
+      {/* ประวัติการตรวจ — ที่ที่เปิดดูคำเตือนของงานตั้งเวลาย้อนหลังได้
+          แบนเนอร์ด้านบนขึ้นเฉพาะรอบที่กดปุ่มเองและหายไปเมื่อรีเฟรช ส่วนรอบของ cron
+          ตอนกลางคืนไม่มีใครเห็น ถ้าไม่มีตารางนี้คำเตือนจะอยู่แค่ใน log บนเซิร์ฟเวอร์ */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+        <button onClick={() => setShowRuns((v) => !v)}
+                className="w-full px-5 py-4 flex items-center gap-2 text-left">
+          <span className="font-bold text-gray-900">ประวัติการตรวจ</span>
+          <span className="text-xs text-gray-500">
+            {runs.length > 0
+              ? `รอบล่าสุด ${timeText(runs[0].started_at)} โดย ${runs[0].ran_by}`
+              : 'ยังไม่มีรอบที่บันทึกไว้'}
+          </span>
+          <span className="ml-auto text-gray-400">{showRuns ? '▲' : '▼'}</span>
+        </button>
+        {showRuns && (
+          <div className="px-5 pb-5 space-y-2">
+            {runs.length === 0 && (
+              <p className="text-sm text-gray-500">
+                ยังไม่มีรอบที่บันทึกไว้ — รอบที่รันก่อนติดตั้ง migration 012 ไม่ถูกบันทึก
+              </p>
+            )}
+            {runs.map((r) => {
+              const missing = r.details?.missing_sources || []
+              const failed = r.details?.failed || []
+              return (
+                <div key={r.id} className={`rounded-xl border px-4 py-3 text-sm ${
+                  r.ok ? 'border-gray-100 bg-gray-50/60' : 'border-rose-100 bg-rose-50/60'}`}>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-gray-900 font-medium">{timeText(r.started_at)}</span>
+                    <span className="text-xs text-gray-500">{r.ran_by}</span>
+                    {r.details?.dry_run && (
+                      <span className="text-[11px] px-2 py-0.5 rounded-full border border-gray-200 bg-white text-gray-600">
+                        ลองเปล่า ไม่เขียนคิว
+                      </span>
+                    )}
+                    <span className="ml-auto text-xs text-gray-600">
+                      อ่านสำเร็จ {r.pages_ok} · ล้มเหลว {r.pages_failed} ·
+                      เข้าคิวใหม่ {r.inserted} · ข้าม {r.skipped}
+                    </span>
+                  </div>
+                  {r.reason && <p className="mt-1 text-rose-800">{r.reason}</p>}
+                  {missing.map((m) => (
+                    <p key={`m-${m.source_program_id}`} className="mt-1 text-amber-900">
+                      <AlertTriangle className="w-4 h-4 inline mr-1" />
+                      สาขาที่ผูกไว้ (id={m.source_program_id}) หายจากหน้ารายการ —
+                      <b> ไม่ได้ลบข้อมูลของเรา</b>
+                    </p>
+                  ))}
+                  {failed.map((f) => (
+                    <p key={`f-${f.source_program_id}`} className="mt-1 text-amber-900">
+                      <AlertTriangle className="w-4 h-4 inline mr-1" />
+                      หน้า id={f.source_program_id} อ่านไม่สำเร็จ ({f.status})
+                    </p>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
