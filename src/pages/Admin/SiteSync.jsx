@@ -4,7 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout'
 import { apiFetch } from '../../lib/apiAuth'
 import {
   AlertTriangle, CheckCircle2, Clock, ExternalLink, History, Link2,
-  RefreshCw, RotateCcw, XCircle
+  RefreshCw, RotateCcw, Search, X, XCircle
 } from 'lucide-react'
 
 // หน้าตรวจข้อมูลหลักสูตรที่ดึงมาจากเว็บคณะ
@@ -109,6 +109,7 @@ const SiteSyncContent = () => {
   const [alerts, setAlerts] = useState({ failed: [], missing: [] })
   const [runs, setRuns] = useState([])
   const [showRuns, setShowRuns] = useState(false)
+  const [filter, setFilter] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -148,8 +149,29 @@ const SiteSyncContent = () => {
     return [...map.values()].sort((a, b) => Number(a.sourceId) - Number(b.sourceId))
   }, [queue])
 
-  const realGroups = groups.filter((g) => !isTest(g.sourceId))
-  const testGroups = groups.filter((g) => isTest(g.sourceId))
+  // ตัวกรอง — คิวมีได้เป็นร้อยรายการ การเลื่อนหาทีละสาขาใช้ไม่ได้จริง
+  //
+  // จับคำในเลข id ของหน้าเว็บคณะ ชื่อหลักสูตร และชื่อช่องที่รอตรวจ (เช่น "คณาจารย์")
+  // ถ้าสาขาไหนเข้าเงื่อนไข จะแสดงทั้งกลุ่ม ไม่ตัดเหลือเฉพาะช่องที่ตรง เพราะคนตรวจ
+  // ต้องเห็นช่องอื่นของสาขานั้นประกอบด้วยเสมอ
+  const q = filter.trim().toLowerCase()
+  const hit = (...parts) =>
+    !q || parts.some((p) => String(p ?? '').toLowerCase().includes(q))
+
+  const matchGroup = (g) =>
+    hit(g.sourceId, `id=${g.sourceId}`, g.courseTitle) ||
+    g.items.some((i) => hit(fieldName(i.field_key), i.field_key))
+
+  const matchProposal = (p) =>
+    hit(p.source_program_id, `id=${p.source_program_id}`, p.source_title, p.level_th) ||
+    (p.candidates || []).some((c) => hit(c.title))
+
+  const shownProposals = proposals.filter(matchProposal)
+  const matchedGroups = groups.filter(matchGroup)
+  const realGroups = matchedGroups.filter((g) => !isTest(g.sourceId))
+  const testGroups = matchedGroups.filter((g) => isTest(g.sourceId))
+  const hiddenCount = (groups.length - matchedGroups.length) +
+    (proposals.length - shownProposals.length)
 
   const decide = async (item, action) => {
     setBusy(`${item.id}-${action}`)
@@ -371,6 +393,36 @@ const SiteSyncContent = () => {
         </div>
       </div>
 
+      {/* ช่องค้นหาในหน้านี้ — ช่องค้นหาบนแถบหัวเป็นของกลางและยังไม่ได้ผูกกับหน้าไหน */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="ค้นหาสาขา เลข id หรือชื่อช่อง เช่น 26 · คณาจารย์ · คณิตศาสตร์"
+              className="w-full pl-9 pr-9 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm
+                         text-gray-700 placeholder:text-gray-400 focus:outline-none
+                         focus:ring-2 focus:ring-pnru/30 focus:bg-white transition-colors"
+            />
+            {filter && (
+              <button onClick={() => setFilter('')} aria-label="ล้างคำค้น"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full
+                                 text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-gray-500">
+            {q
+              ? `ตรงกับคำค้น ${matchedGroups.length + shownProposals.length} สาขา · ซ่อนไว้ ${hiddenCount}`
+              : `ทั้งหมด ${groups.length} สาขาในคิว · รอยืนยันการจับคู่ ${proposals.length}`}
+          </p>
+        </div>
+      </div>
+
       {message && (
         <div className={`text-sm rounded-xl px-4 py-3 border ${
           message.kind === 'ok' ? 'bg-emerald-50 border-emerald-100 text-emerald-800'
@@ -399,18 +451,19 @@ const SiteSyncContent = () => {
         </div>
       )}
 
-      {proposals.length > 0 && (
+      {shownProposals.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="px-5 py-4 border-b border-gray-100">
             <h3 className="font-bold text-gray-900 flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-pnru" /> รอยืนยันการจับคู่ ({proposals.length})
+              <Link2 className="w-4 h-4 text-pnru" /> รอยืนยันการจับคู่ (
+              {q ? `${shownProposals.length} จาก ${proposals.length}` : proposals.length})
             </h3>
             <p className="text-xs text-gray-500 mt-1">
               ระบบเสนอให้เท่านั้น ต้องกดยืนยันทีละรายการ · การยืนยันไม่เผยแพร่ข้อมูลใด ๆ
             </p>
           </div>
           <div className="divide-y divide-gray-50">
-            {proposals.map((p) => (
+            {shownProposals.map((p) => (
               <div key={p.source_program_id}
                    className={`px-5 py-4 ${isTest(p.source_program_id) ? 'bg-gray-50/60' : ''}`}>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -474,9 +527,17 @@ const SiteSyncContent = () => {
         </div>
       )}
 
-      {realGroups.length === 0 && proposals.length === 0 && (
+      {realGroups.length === 0 && shownProposals.length === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-500">
-          ไม่มีรายการรอตรวจ
+          {q ? (
+            <>
+              <p>ไม่พบสาขาที่ตรงกับ “{filter}”</p>
+              <button onClick={() => setFilter('')}
+                      className="mt-3 text-sm text-pnru hover:underline">
+                ล้างคำค้นเพื่อดูทั้งหมด
+              </button>
+            </>
+          ) : 'ไม่มีรายการรอตรวจ'}
         </div>
       )}
 
