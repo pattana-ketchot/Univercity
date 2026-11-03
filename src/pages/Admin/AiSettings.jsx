@@ -292,7 +292,22 @@ const AiSettings = () => {
 
   return (
     <AdminLayout active="ai-settings" title="ตั้งค่า AI" user={user} role={role} onLogout={logout}>
-      <AiSettingsContent />
+      {/* ปิดปรับปรุงชั่วคราว — เปิดคืนด้วยการเปลี่ยนกลับเป็น <AiSettingsContent />
+          และตั้ง enabled: true ให้เมนู ai-settings ใน AdminLayout
+          เนื้อหาเดิมยังอยู่ครบในไฟล์นี้ ไม่ได้ลบทิ้ง */}
+      <div className="max-w-2xl">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#E8F5F1] flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-6 h-6 text-pnru" />
+          </div>
+          <h2 className="text-lg font-bold text-gray-900 mb-2">หน้านี้ปิดปรับปรุงชั่วคราว</h2>
+          <p className="text-sm text-gray-500 leading-relaxed">
+            กำลังพัฒนาส่วนตั้งค่าโมเดล AI ให้ใช้งานได้จริง
+            <br />
+            ระหว่างนี้ระบบยังใช้โมเดลตามค่าที่ตั้งไว้ในเซิร์ฟเวอร์ตามปกติ
+          </p>
+        </div>
+      </div>
     </AdminLayout>
   )
 }
