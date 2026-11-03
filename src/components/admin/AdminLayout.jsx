@@ -77,7 +77,9 @@ const NAV_ITEMS = [
   { id: 'knowledge', label: 'คลังความรู้ (RAG)', icon: BrainCircuit, to: '/admin/knowledge', enabled: true },
   { id: 'news', label: 'ข่าวสาร', icon: Newspaper, to: '/admin/dashboard?tab=news', enabled: true },
   { id: 'site-sync', label: 'ตรวจข้อมูลจากเว็บคณะ', icon: RefreshCw, to: '/admin/site-sync', enabled: true, adminOnly: true },
-  { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: true, adminOnly: true },
+  // ปิดไว้ชั่วคราว — หน้าตั้งค่า AI ยังอยู่ระหว่างพัฒนา ของที่ขึ้นอยู่ตอนนี้มีแค่ช่องชื่อโมเดล
+  // เปิดคืนด้วยการเปลี่ยน enabled กลับเป็น true (เส้นทาง /admin/ai-settings พาไปแดชบอร์ดระหว่างนี้)
+  { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: false, adminOnly: true },
   { id: 'settings', label: 'ตั้งค่าระบบ', icon: Settings, to: '/admin/settings', enabled: true, adminOnly: true },
   { id: 'logs', label: 'ประวัติการใช้งาน', icon: ScrollText, to: '/admin/logs', enabled: true, adminOnly: true }
 ]
@@ -90,7 +92,10 @@ const AdminLayout = ({ active, title, user, role, onLogout, onNavigate, children
   const [activity, setActivity] = useState([])
   const notifRef = useRef(null)
   const userMenuRef = useRef(null)
-  const navItems = NAV_ITEMS.filter((item) => !item.adminOnly || role === 'admin')
+  // ธง enabled เดิมประกาศไว้แต่ไม่มีใครอ่าน ทำให้ปิดเมนูชั่วคราวไม่ได้โดยไม่ลบบรรทัดทิ้ง
+  const navItems = NAV_ITEMS.filter(
+    (item) => item.enabled !== false && (!item.adminOnly || role === 'admin')
+  )
   const initial = (user?.email || 'A').charAt(0).toUpperCase()
 
   useEffect(() => {
