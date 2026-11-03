@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import Home from './pages/Home'
 import FindMajor from './pages/FindMajor'
@@ -63,9 +63,7 @@ function App() {
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/profile" element={<Profile />} />
           <Route path="/admin/users" element={<UserManagement />} />
-          {/* หน้าตั้งค่า AI ปิดชั่วคราวระหว่างพัฒนา — พิมพ์ URL ตรงก็พาไปแดชบอร์ด
-              เปิดคืนด้วยการสลับกลับเป็น element={<AiSettings />} และตั้ง enabled: true ใน AdminLayout */}
-          <Route path="/admin/ai-settings" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin/ai-settings" element={<AiSettings />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/logs" element={<AdminLogs />} />
           <Route path="/admin/courses/create" element={<CourseForm />} />
