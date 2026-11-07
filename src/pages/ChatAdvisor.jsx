@@ -152,12 +152,27 @@ const ChatAdvisor = () => {
         }
       }
 
+      // คำตอบที่อ้างหลายฉบับ (เช่นหน่วยกิตของหลักสูตรที่มีสองฉบับปี) ส่งมาใน X-Sources
+      // เป็น JSON ที่หุ้ม base64 ไว้ชั้นหนึ่ง เหตุผลเดียวกับ header ภาษาไทยด้านบน
+      // อ่านไม่ออกก็ปล่อยเป็นรายการว่าง แล้วใช้ header เดี่ยวแบบเดิมต่อ
+      const decodeSources = () => {
+        try {
+          const raw = decodeHeader('X-Sources')
+          if (!raw) return []
+          const parsed = JSON.parse(raw)
+          return Array.isArray(parsed) ? parsed.filter((s) => s && s.id) : []
+        } catch {
+          return []
+        }
+      }
+
       const pageRaw = Number.parseInt(response.headers.get('X-Source-Page') || '', 10)
       const source = {
         documentId: response.headers.get('X-Source-Document') || '',
         page: Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : null,
         title: decodeHeader('X-Source-Title'),
-        programme: decodeHeader('X-Source-Programme')
+        programme: decodeHeader('X-Source-Programme'),
+        sources: decodeSources()
       }
 
       const reader = response.body.getReader()
