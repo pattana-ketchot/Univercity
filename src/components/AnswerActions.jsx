@@ -15,19 +15,37 @@ import { FACULTY_URL, resolveProgramme } from '../data/programmeLinks'
 const BASE =
   'inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors'
 
+// เปิดที่หน้าที่อ้างถึงเลยถ้ารู้เลขหน้า ตัวอ่าน PDF ของเบราว์เซอร์รองรับ #page=
+const pdfUrl = (documentId, page) =>
+  `/api/documents/${documentId}/pdf${page ? `#page=${page}` : ''}`
+
 const AnswerActions = ({ source }) => {
-  const documentId = source?.documentId || ''
-  const page = source?.page
-  const documentTitle = source?.title || ''
-  const programme = resolveProgramme(source?.programme)
+  // คำตอบที่อ้างหลายฉบับส่ง sources มาทั้งรายการ ส่วนคำตอบฉบับเดียวยังใช้ค่าเดิม
+  // รวมเป็นรายการเดียวกันตรงนี้ เพื่อให้ส่วนที่วาดปุ่มไม่ต้องรู้ว่ามาจากทางไหน
+  //
+  // ก่อนหน้านี้คำตอบที่อ้างสองฉบับไม่มีปุ่มเลยสักปุ่ม ทั้งที่ที่มาอยู่ในข้อความคำตอบครบ
+  const listed = Array.isArray(source?.sources) ? source.sources : []
+  const documents = listed.length
+    ? listed.map((s) => ({
+        id: String(s.id),
+        page: Number.isInteger(s.page) && s.page > 0 ? s.page : null,
+        title: s.file || '',
+        programme: s.programme || ''
+      }))
+    : (source?.documentId
+        ? [{
+            id: source.documentId,
+            page: source.page || null,
+            title: source.title || '',
+            programme: source.programme || ''
+          }]
+        : [])
+
+  // ปุ่มสาขาใช้ชื่อหลักสูตรของฉบับแรก — ทุกฉบับที่อ้างถึงเป็นสาขาเดียวกัน ต่างกันแค่ปีที่ปรับปรุง
+  const programme = resolveProgramme(source?.programme || documents[0]?.programme)
 
   // ไม่มีอะไรยืนยันได้เลยก็ไม่ต้องขึ้นกล่อง — เว็บไซต์คณะอย่างเดียวไม่คุ้มที่จะรบกวนสายตา
-  if (!documentId && !programme) return null
-
-  // เปิดที่หน้าที่อ้างถึงเลยถ้ารู้เลขหน้า ตัวอ่าน PDF ของเบราว์เซอร์รองรับ #page=
-  const pdfUrl = documentId
-    ? `/api/documents/${documentId}/pdf${page ? `#page=${page}` : ''}`
-    : ''
+  if (documents.length === 0 && !programme) return null
 
   return (
     <div className="mt-3 border-t border-gray-200 pt-3">
@@ -35,9 +53,10 @@ const AnswerActions = ({ source }) => {
 
       {/* มือถือเรียงลงมาทีละปุ่ม พอมีที่ค่อยแบ่งคอลัมน์ ปุ่มยืดเต็มช่องเพื่อให้ขอบตรงกัน */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {pdfUrl && (
+        {documents.map((doc) => (
           <a
-            href={pdfUrl}
+            key={`${doc.id}-${doc.page || 0}`}
+            href={pdfUrl(doc.id, doc.page)}
             target="_blank"
             rel="noopener noreferrer"
             className={`${BASE} border-pnru/30 bg-[#E8F5F1] text-pnru hover:bg-[#d9ece5]`}
@@ -46,15 +65,15 @@ const AnswerActions = ({ source }) => {
             {/* min-w-0 + break-words กันชื่อไฟล์ยาวดันกล่องจนจอเลื่อนซ้ายขวา */}
             <span className="min-w-0 break-words text-left">
               ดูเอกสารหลักสูตร
-              {documentTitle && (
+              {doc.title && (
                 <span className="block text-xs font-normal text-pnru/70">
-                  {documentTitle}
-                  {page ? ` · หน้า ${page}` : ''}
+                  {doc.title}
+                  {doc.page ? ` · หน้า ${doc.page}` : ''}
                 </span>
               )}
             </span>
           </a>
-        )}
+        ))}
 
         {programme && (
           <Link
