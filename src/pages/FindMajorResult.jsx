@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Sparkles, Loader2, RotateCcw, ArrowRight, AlertTriangle } from 'lucide-react'
+import { Sparkles, Loader2, RotateCcw, ArrowRight, AlertTriangle, Scale } from 'lucide-react'
 import { fetchSiteCourses } from '../lib/siteCourses'
 import { forUndergraduateAdvice } from '../lib/courseLevels'
 import { getFindMajorAnswers, clearFindMajorAnswers } from '../lib/findMajorAnswers'
@@ -120,6 +120,16 @@ const FindMajorResult = () => {
   // คำตอบที่นักเรียนเลือกไว้ ใช้ทั้งบนหัวและในเหตุผลของแต่ละการ์ด
   const chips = answerChips(result?.scoringDetail)
 
+  // รหัสของสาขาที่ "แสดงอยู่จริง" บนหน้านี้ เรียงตามลำดับที่ระบบเสนอ
+  //
+  // อ่านจากผลรอบปัจจุบันทุกครั้ง ไม่ได้เก็บไว้ที่ไหน จึงไม่มีทางปนกับรายการที่ผู้ใช้
+  // เคยเลือกไว้ในหน้าเปรียบเทียบก่อนหน้า · กรองด้วย findCourse ให้ตรงกับการ์ดที่วาดจริง
+  // เพราะ RecommendationCard คืน null เมื่อหาสาขาไม่เจอ
+  const shownIds = [result?.primary, ...(result?.alternatives || [])]
+    .filter(Boolean)
+    .map((card) => card.courseId)
+    .filter((id) => findCourse(id))
+
   const runRecommendation = useCallback(async (savedAnswers, coursesData) => {
     setLoading(true)
     setError('')
@@ -186,6 +196,13 @@ const FindMajorResult = () => {
   const handleRestart = () => {
     clearFindMajorAnswers()
     navigate('/find-major')
+  }
+
+  // ส่งต่อไปหน้าเปรียบเทียบเดิม ด้วยรูปแบบ query เดียวกับที่หน้าเลือกสาขาใช้อยู่
+  // (`/compare/result?courses=id1,id2,...`) หน้านั้นอ่านรายชื่อจาก query เท่านั้น
+  // จึงแสดงตรงกับผลรอบนี้เสมอ และไม่เรียก AI วิเคราะห์เองจนกว่าผู้ใช้จะกดปุ่ม
+  const handleCompare = () => {
+    navigate(`/compare/result?courses=${shownIds.map(encodeURIComponent).join(',')}`)
   }
 
   return (
@@ -322,12 +339,22 @@ const FindMajorResult = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2">
+                <div className="flex flex-col sm:flex-row sm:justify-end gap-3 pt-2">
+                  {/* ต้องมีอย่างน้อยสองสาขาจึงเปรียบเทียบได้ (หน้าเปรียบเทียบใช้เกณฑ์เดียวกัน) */}
+                  {shownIds.length >= 2 && (
+                    <button
+                      onClick={handleCompare}
+                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-pnru text-white px-5 py-2.5 rounded-lg font-medium hover:bg-opacity-90 transition focus:outline-none focus:ring-2 focus:ring-pnru focus:ring-offset-2"
+                    >
+                      <Scale className="w-4 h-4 shrink-0" />
+                      <span>เปรียบเทียบ {shownIds.length} สาขานี้</span>
+                    </button>
+                  )}
                   <button
                     onClick={handleRestart}
-                    className="inline-flex items-center gap-2 bg-white border-2 border-gray-300 text-gray-700 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition"
+                    className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-white border-2 border-gray-300 text-gray-700 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <RotateCcw className="w-4 h-4 shrink-0" />
                     เริ่มทำแบบสอบถามใหม่
                   </button>
                 </div>
