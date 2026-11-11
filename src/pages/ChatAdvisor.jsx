@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import AnswerActions from '../components/AnswerActions'
+import AnswerFeedback from '../components/AnswerFeedback'
 import {
   Briefcase,
   Bot,
@@ -43,6 +44,13 @@ const stageFor = (seconds, stages = WAIT_STAGES) => {
   for (const s of stages) if (seconds >= s.after) msg = s.text
   return msg
 }
+
+/* id ของข้อความต้องผูกกับใบนั้นจริง ๆ ไม่ใช่ลำดับในรายการ
+   เดิม key ของรายการเป็น index ซึ่งหมายความว่า "ใบที่สาม" จะเป็นคอมโพเนนต์ตัวเดิม
+   แม้เนื้อหาจะเปลี่ยนไปเป็นคำตอบของคำถามถัดไป · สถานะ "ให้คะแนนแล้ว" ที่เก็บอยู่ใน
+   AnswerFeedback จึงค้างข้ามคำตอบ กลายเป็นว่าคำตอบใหม่ขึ้นคำขอบคุณทั้งที่ยังไม่มีใครกด */
+let messageSeq = 0
+const nextMessageId = () => `msg-${++messageSeq}`
 
 const ChatAdvisor = () => {
   const [messages, setMessages] = useState([])
@@ -102,6 +110,7 @@ const ChatAdvisor = () => {
     if (!text.trim() || isLoading) return
 
     const userMessage = {
+      id: nextMessageId(),
       role: 'user',
       content: text,
       timestamp: new Date()
@@ -187,7 +196,16 @@ const ChatAdvisor = () => {
         if (!started) {
           started = true
           setIsLoading(false)
-          setMessages(prev => [...prev, { role: 'assistant', content, source, timestamp: new Date() }])
+          // streaming: true = ยังพิมพ์ไม่จบ · ปุ่มให้คะแนนต้องไม่ขึ้นระหว่างนี้
+          // เพราะผู้ใช้จะให้คะแนนคำตอบที่ยังไม่ครบ
+          setMessages(prev => [...prev, {
+            id: nextMessageId(),
+            role: 'assistant',
+            content,
+            source,
+            streaming: true,
+            timestamp: new Date()
+          }])
         } else {
           setMessages(prev => {
             const updated = [...prev]
@@ -197,17 +215,35 @@ const ChatAdvisor = () => {
         }
       }
 
+      // พิมพ์จบแล้ว — ปลดธง streaming ของใบล่าสุด ปุ่มให้คะแนนจึงขึ้นตอนนี้
+      if (started) {
+        setMessages(prev => {
+          const updated = [...prev]
+          const last = updated[updated.length - 1]
+          if (last && last.role === 'assistant') {
+            updated[updated.length - 1] = { ...last, streaming: false }
+          }
+          return updated
+        })
+      }
+
       if (!started) {
         setMessages(prev => [...prev, {
+          id: nextMessageId(),
           role: 'assistant',
           content: 'ขออภัยครับ ไม่ได้รับคำตอบจาก AI กรุณาลองใหม่อีกครั้ง',
+          // ข้อความขัดข้องไม่ใช่คำตอบ จึงไม่ให้คะแนน — ตัวเลขที่ได้จะไม่ได้บอกอะไร
+          // เกี่ยวกับคุณภาพคำตอบเลย และผู้ใช้ก็ไม่ได้อยากประเมินข้อความนี้
+          error: true,
           timestamp: new Date()
         }])
       }
     } catch (err) {
       setMessages(prev => [...prev, {
+        id: nextMessageId(),
         role: 'assistant',
         content: 'ขออภัยครับ ระบบ AI ขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง',
+        error: true,
         timestamp: new Date()
       }])
     } finally {
@@ -293,7 +329,7 @@ const ChatAdvisor = () => {
                 <div className="space-y-4">
                   {messages.map((msg, index) => (
                     <div
-                      key={index}
+                      key={msg.id || index}
                       className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       {/* บนมือถือให้ฟองข้อความกว้างขึ้น ไม่งั้นปุ่ม "ข้อมูลเพิ่มเติม" เหลือกว้างแค่ ~160px
@@ -319,6 +355,10 @@ const ChatAdvisor = () => {
                           <div className="text-sm whitespace-pre-wrap">{msg.content}</div>
 
                           {msg.role === 'assistant' && <AnswerActions source={msg.source} />}
+
+                          {msg.role === 'assistant' && !msg.streaming && !msg.error && (
+                            <AnswerFeedback source={msg.source} />
+                          )}
                         </div>
                       </div>
                     </div>

@@ -1,0 +1,84 @@
+/**
+ * ตรวจตัวส่งคะแนนคำตอบของหน้าแชต (src/lib/answerFeedback.js)
+ *
+ *     node --test test/answerFeedback.test.mjs
+ *
+ * ไม่ยิงเน็ตจริง ใช้ fetch จำลองทั้งหมด
+ *
+ * สิ่งที่ต้องพิสูจน์ เรียงตามความสำคัญ
+ * ----------------------------------
+ * 1. ก้อนที่ส่งขึ้นหลังบ้านต้องไม่มีคำถาม คำตอบ หรือตัวระบุผู้ใช้ติดไปเลย
+ * 2. ปุ่มนี้ห้ามทำให้หน้าแชตพัง — fetch โยนข้อผิดพลาดก็ต้องคืนค่าเงียบ ๆ ไม่ throw
+ * 3. "อ้างเอกสาร" ต้องตัดสินจาก id ที่หลังบ้านยืนยันมา ไม่ใช่จากชื่อหลักสูตรที่ติดมาด้วย
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { feedbackPayload, hasCitation, sendAnswerFeedback } from '../src/lib/answerFeedback.js'
+
+test('คำตอบที่อ้างเอกสารหลายฉบับนับว่าอ้างเอกสาร', () => {
+  assert.equal(hasCitation({ sources: [{ id: 'doc-1', page: 3 }, { id: 'doc-2' }] }), true)
+})
+
+test('คำตอบที่อ้างฉบับเดียวแบบเดิมยังนับว่าอ้างเอกสาร', () => {
+  assert.equal(hasCitation({ documentId: 'doc-1', page: 2 }), true)
+})
+
+test('รายการที่ไม่มี id ไม่นับว่าอ้างเอกสาร', () => {
+  // หลังบ้านส่งรายการมาแต่ไม่มี id = ยืนยันฉบับไม่ได้ ปุ่มเอกสารก็ไม่ขึ้นเช่นกัน
+  assert.equal(hasCitation({ sources: [{ file: 'มคอ.2 บางฉบับ' }, null] }), false)
+})
+
+test('มีแต่ชื่อหลักสูตร ไม่มีเอกสาร ไม่นับว่าอ้างเอกสาร', () => {
+  assert.equal(hasCitation({ programme: 'วิทยาการคอมพิวเตอร์' }), false)
+})
+
+test('ไม่มีที่มาเลย หรือ source เป็น undefined ต้องไม่พัง', () => {
+  assert.equal(hasCitation(undefined), false)
+  assert.equal(hasCitation({}), false)
+})
+
+test('ก้อนที่ส่งมีแค่ helpful กับ cited ไม่มีอย่างอื่นติดไป', () => {
+  const source = {
+    documentId: 'doc-1',
+    page: 4,
+    title: 'หลักสูตรวิทยาการคอมพิวเตอร์ 2561.pdf',
+    programme: 'วิทยาการคอมพิวเตอร์',
+    sources: [{ id: 'doc-1', page: 4, file: 'ชื่อไฟล์' }]
+  }
+  const payload = feedbackPayload(source, true)
+  assert.deepEqual(Object.keys(payload).sort(), ['cited', 'helpful'])
+  assert.deepEqual(payload, { helpful: true, cited: true })
+})
+
+test('กดว่าไม่ช่วยส่ง helpful เป็น false ไม่ใช่ละเว้นช่อง', () => {
+  assert.deepEqual(feedbackPayload({}, false), { helpful: false, cited: false })
+})
+
+test('ส่งไปที่เส้นทางเดียวที่กำหนด ด้วย POST และ JSON', async () => {
+  const calls = []
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, init })
+    return { ok: true, status: 204 }
+  }
+  const ok = await sendAnswerFeedback({ documentId: 'doc-1' }, true, fakeFetch)
+
+  assert.equal(ok, true)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, '/api/site/answer-feedback')
+  assert.equal(calls[0].init.method, 'POST')
+  assert.equal(calls[0].init.headers['Content-Type'], 'application/json')
+  assert.deepEqual(JSON.parse(calls[0].init.body), { helpful: true, cited: true })
+})
+
+test('หลังบ้านปฏิเสธ (เช่นชนเพดาน) คืน false ไม่ throw', async () => {
+  const fakeFetch = async () => ({ ok: false, status: 429 })
+  assert.equal(await sendAnswerFeedback({}, true, fakeFetch), false)
+})
+
+test('fetch โยนข้อผิดพลาด ต้องคืน false เงียบ ๆ', async () => {
+  const fakeFetch = async () => {
+    throw new Error('เน็ตหลุด')
+  }
+  assert.equal(await sendAnswerFeedback({}, false, fakeFetch), false)
+})
