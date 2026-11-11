@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FileText, Loader2, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Loader2, Percent, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useAdminAuth } from '../../hooks/useAdminAuth'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { apiJson } from '../../lib/apiAuth'
@@ -8,14 +8,19 @@ import { formatFeedbackDay, percentText, reasonRows, summaryLine } from '../../l
 
 // หน้าอ่านคะแนนที่ผู้ใช้กดใต้คำตอบของหน้าแชต
 //
-// ทำไมหน้านี้ต้องเตือนเรื่องการอ่านตัวเลขไว้ด้วย
-// --------------------------------------------
-// ตัวเลขชุดนี้ถูกอ่านผิดได้ง่ายมาก คนส่วนใหญ่ไม่กดปุ่มเลย ตัวหารจึงไม่ใช่จำนวนคำถาม
-// ถ้าไม่เขียนไว้ตรงหน้า คนอ่านจะเอา "ช่วยได้ 80%" ไปใช้เหมือนเป็นคะแนนความแม่นของระบบ
-// ซึ่งคนละเรื่องกัน
+// หน้านี้ตอบคำถามเดียว: **ผู้ใช้บอกว่าคำตอบช่วยได้หรือไม่ และถ้าไม่ช่วย เพราะอะไร**
+// ของอื่นที่ตอบคำถามนั้นไม่ได้ ไม่ต้องอยู่บนหน้านี้
 //
-// ช่อง "มีเอกสารอ้าง / ไม่มี" คือส่วนที่ใช้ตัดสินใจได้จริง — ถ้าฝั่งไม่มีเอกสารถูกกดว่า
-// ไม่ช่วยมากกว่าอย่างชัดเจน แปลว่าควรเติมเอกสารเข้าคลังความรู้ ไม่ใช่ไปแก้วิธีตอบ
+// เคยมีกล่อง "แยกตามว่าคำตอบมีเอกสารอ้างหรือไม่" อยู่ตรงกลางหน้า — เอาออกแล้ว
+// เพราะ cited/uncited เป็นข้อมูลของระบบ ไม่ใช่คะแนนคุณภาพคำตอบ คนอ่านต้องแปลความ
+// อีกชั้นกว่าจะได้คำตอบที่อยากรู้ · ซ้ำร้ายการตัดสินว่า "อ้างเอกสาร" ยึดจาก header
+// ที่หลังบ้านส่งมา คำตอบที่บอกที่มาไว้ในตัวข้อความจึงถูกนับเป็น "ไม่มีเอกสารอ้าง"
+// ตัวเลขสองแถวนั้นเลยชวนให้สรุปผิดมากกว่าช่วยตัดสินใจ
+// (หลังบ้านยังส่งสองช่องนั้นมาเหมือนเดิม รอบนี้แค่ไม่แสดง ไม่ได้แก้วิธีเก็บข้อมูล)
+//
+// ที่ยังต้องมีกล่องเตือนวิธีอ่าน เพราะตัวหารของสัดส่วนคือ "จำนวนครั้งที่มีคนกด"
+// ไม่ใช่จำนวนคำถาม ถ้าไม่เขียนไว้ตรงหน้า คนอ่านจะเอา "ช่วยได้ 80%" ไปใช้เหมือนเป็น
+// คะแนนความแม่นของระบบ ซึ่งคนละเรื่องกัน
 
 const RANGES = [7, 30, 90]
 
@@ -23,6 +28,21 @@ const RANGES = [7, 30, 90]
 // สองที่จะเรียกเหตุผลเดียวกันคนละชื่อ แล้วคุยกันไม่รู้เรื่อง
 const reasonLabel = (key) =>
   FEEDBACK_REASONS.find((r) => r.key === key)?.label || key
+
+/**
+ * แถวเหตุผลที่จะวาด — ของที่มีคนเลือกเรียงมากไปน้อยก่อน แล้วต่อท้ายด้วยข้อที่ยังเป็นศูนย์
+ *
+ * แสดงครบทั้งห้าข้อเสมอ เพราะ "ไม่มีใครเลือกข้อนี้เลย" เป็นข้อมูลพอ ๆ กับข้อที่ถูกเลือกเยอะ
+ * ถ้าซ่อนข้อที่เป็นศูนย์ คนอ่านจะไม่รู้ว่าระบบถามตัวเลือกไหนไปบ้าง
+ */
+const buildReasonRows = (reasons) => {
+  const chosen = reasonRows(reasons, reasonLabel)
+  const seen = new Set(chosen.map((r) => r.key))
+  const rest = FEEDBACK_REASONS
+    .filter((r) => !seen.has(r.key))
+    .map((r) => ({ key: r.key, label: r.label, n: 0, share: 0 }))
+  return [...chosen, ...rest]
+}
 
 const Stat = ({ icon: Icon, label, value, hint, tone = 'plain' }) => (
   <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -34,20 +54,6 @@ const Stat = ({ icon: Icon, label, value, hint, tone = 'plain' }) => (
     <p className="text-2xl font-bold text-gray-900">{value}</p>
     <p className="text-sm text-gray-500">{label}</p>
     {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
-  </div>
-)
-
-const SplitRow = ({ label, data, note }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 py-3 first:border-t-0">
-    <div className="min-w-0">
-      <p className="text-sm font-medium text-gray-800">{label}</p>
-      {note && <p className="text-xs text-gray-400">{note}</p>}
-    </div>
-    <div className="flex items-center gap-4 text-sm">
-      <span className="text-pnru">ช่วยได้ {data?.up ?? 0}</span>
-      <span className="text-red-500">ไม่ช่วย {data?.down ?? 0}</span>
-      <span className="w-16 text-right font-semibold text-gray-900">{percentText(data?.helpful_rate)}</span>
-    </div>
   </div>
 )
 
@@ -124,85 +130,91 @@ const AnswerFeedbackContent = () => {
 
       {!error && hasAny && (
         <>
+          {/* ภาพรวม — สามตัวเลขที่ตอบว่า "ผู้ใช้คิดยังไงกับคำตอบ" */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Stat icon={ThumbsUp} tone="good" label="กดว่าช่วยได้" value={total.up} />
             <Stat icon={ThumbsDown} tone="bad" label="กดว่าไม่ช่วย" value={total.down} />
             <Stat
-              icon={FileText}
+              icon={Percent}
               label="สัดส่วนที่ช่วยได้"
               value={percentText(total.helpful_rate)}
               hint={`จากการกดทั้งหมด ${total.all} ครั้ง`}
             />
           </div>
 
-          <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <h3 className="mb-1 text-sm font-bold text-gray-900">แยกตามว่าคำตอบมีเอกสารอ้างหรือไม่</h3>
-            <p className="mb-3 text-xs text-gray-500">
-              ช่องนี้คือช่องที่ใช้ตัดสินใจได้ — ถ้าฝั่ง "ไม่มีเอกสารอ้าง" ถูกกดว่าไม่ช่วยมากกว่าชัดเจน
-              แปลว่าควรเติมเอกสารเข้าคลังความรู้ ไม่ใช่ไปแก้วิธีเรียบเรียงคำตอบ
-            </p>
-            <SplitRow label="คำตอบที่อ้างเอกสาร" data={report.cited} note="ตอบจากเอกสารหลักสูตรที่ยืนยันฉบับได้" />
-            <SplitRow label="คำตอบที่ไม่มีเอกสารอ้าง" data={report.uncited} note="ตอบจากความรู้ทั่วไปของโมเดล" />
-          </div>
-
+          {/* ใจกลางของหน้า — ไม่พอใจเพราะอะไร */}
           {(() => {
-            const rows = reasonRows(report.reasons, reasonLabel)
+            const rows = buildReasonRows(report.reasons)
             const answered = report.reasons?.answered ?? 0
+            const top = rows[0]
             return (
-              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                <h3 className="mb-1 text-sm font-bold text-gray-900">เหตุผลที่กดว่าไม่ช่วย</h3>
-                <p className="mb-3 text-xs text-gray-500">
-                  เลือกเหตุผลไปแล้ว {answered} ครั้ง จากการกดว่าไม่ช่วย {total.down} ครั้ง ·
-                  การเลือกไม่บังคับ ตัวเลขนี้จึงน้อยกว่าเสมอ และเปอร์เซ็นต์คิดจาก {answered} ครั้งที่เลือก
-                </p>
-                {rows.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-gray-400">ยังไม่มีใครเลือกเหตุผลในช่วงนี้</p>
+              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm lg:p-6">
+                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-bold text-gray-900">ผู้ใช้บอกว่าไม่ช่วยเพราะอะไร</h2>
+                  <p className="text-xs text-gray-400">
+                    เลือกเหตุผล {answered} ครั้ง จากที่กดว่าไม่ช่วย {total.down} ครั้ง
+                  </p>
+                </div>
+
+                {answered === 0 ? (
+                  <p className="py-6 text-center text-sm text-gray-400">
+                    ยังไม่มีใครเลือกเหตุผลในช่วงนี้
+                  </p>
                 ) : (
-                  <div className="space-y-2">
-                    {rows.map((row) => (
-                      <div key={row.key} className="flex items-center gap-3">
-                        <span className="w-32 flex-shrink-0 text-sm text-gray-700">{row.label}</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
-                          <div className="h-full rounded-full bg-pnru" style={{ width: `${Math.round((row.share || 0) * 100)}%` }} />
+                  <>
+                    <p className="mb-4 text-sm text-gray-700">
+                      เหตุผลที่ถูกเลือกมากที่สุดคือ <strong className="text-gray-900">{top.label}</strong>
+                      {' '}({top.n} ครั้ง · {percentText(top.share)} ของที่เลือกเหตุผล)
+                    </p>
+                    <div className="space-y-3">
+                      {rows.map((row) => (
+                        <div key={row.key} className="flex items-center gap-3">
+                          <span className={`w-28 flex-shrink-0 text-sm sm:w-36 ${row.n > 0 ? 'text-gray-800' : 'text-gray-400'}`}>
+                            {row.label}
+                          </span>
+                          <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-gray-100">
+                            <div
+                              className="h-full rounded-full bg-pnru"
+                              style={{ width: `${Math.round((row.share || 0) * 100)}%` }}
+                            />
+                          </div>
+                          <span className={`w-16 flex-shrink-0 text-right text-sm tabular-nums sm:w-20 ${row.n > 0 ? 'text-gray-700' : 'text-gray-300'}`}>
+                            {row.n} · {percentText(row.share)}
+                          </span>
                         </div>
-                        <span className="w-20 flex-shrink-0 text-right text-sm text-gray-600">
-                          {row.n} · {percentText(row.share)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                    <p className="mt-4 text-xs text-gray-400">
+                      การเลือกเหตุผลไม่บังคับ ตัวเลขนี้จึงน้อยกว่าจำนวนครั้งที่กดว่าไม่ช่วยเสมอ ·
+                      เปอร์เซ็นต์คิดจาก {answered} ครั้งที่เลือกเหตุผล ไม่ใช่จาก {total.down}
+                    </p>
+                  </>
                 )}
               </div>
             )
           })()}
 
+          {/* รายวัน — ดูว่าช่วงไหนคะแนนเปลี่ยน */}
           <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
             <h3 className="border-b border-gray-100 px-5 py-4 text-sm font-bold text-gray-900">รายวัน</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-gray-500">
-                    <th className="px-5 py-2 font-medium">วันที่</th>
-                    <th className="px-5 py-2 font-medium">ช่วยได้</th>
-                    <th className="px-5 py-2 font-medium">ไม่ช่วย</th>
-                    <th className="px-5 py-2 font-medium">มีเอกสารอ้าง</th>
-                    <th className="px-5 py-2 font-medium">ไม่มีเอกสาร</th>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-gray-500">
+                  <th className="px-5 py-2 font-medium">วันที่</th>
+                  <th className="px-5 py-2 font-medium">ช่วยได้</th>
+                  <th className="px-5 py-2 font-medium">ไม่ช่วย</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.daily.map((d) => (
+                  <tr key={d.day} className="border-t border-gray-100">
+                    <td className="px-5 py-2 text-gray-700">{formatFeedbackDay(d.day)}</td>
+                    <td className="px-5 py-2 text-pnru tabular-nums">{d.up}</td>
+                    <td className="px-5 py-2 text-red-500 tabular-nums">{d.down}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {report.daily.map((d) => (
-                    <tr key={d.day} className="border-t border-gray-100">
-                      <td className="px-5 py-2 text-gray-700">{formatFeedbackDay(d.day)}</td>
-                      <td className="px-5 py-2 text-pnru">{d.up}</td>
-                      <td className="px-5 py-2 text-red-500">{d.down}</td>
-                      <td className="px-5 py-2 text-gray-500">{d.up_cited} / {d.down_cited}</td>
-                      <td className="px-5 py-2 text-gray-500">{d.up_uncited} / {d.down_uncited}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="px-5 py-3 text-xs text-gray-400">สองคอลัมน์ขวาอ่านว่า "ช่วยได้ / ไม่ช่วย"</p>
+                ))}
+              </tbody>
+            </table>
           </div>
         </>
       )}
@@ -213,7 +225,7 @@ const AnswerFeedbackContent = () => {
           <li>• <strong>ไม่ใช่จำนวนคำถาม</strong> — คนส่วนใหญ่ไม่กดปุ่มเลย ตัวหารคือจำนวนครั้งที่มีคนกด</li>
           <li>• <strong>ไม่ใช่ผลโหวตที่กันการปั่น</strong> — มีเพดานกันกดรัว แต่คนเดียวกดจากหลายเครือข่ายได้</li>
           <li>• คำตอบที่ผู้ใช้ปิดหน้าไปเฉย ๆ ไม่ถูกนับทั้งสองทาง</li>
-          <li>• ใช้ดู <strong>แนวโน้ม</strong> และเทียบสองแถวข้างบนเท่านั้น ไม่ใช่คะแนนความแม่นของระบบ</li>
+          <li>• ใช้ดู <strong>แนวโน้ม</strong> และดูว่าเหตุผลไหนถูกเลือกบ่อย ไม่ใช่คะแนนความแม่นของระบบ</li>
         </ul>
       </div>
 
