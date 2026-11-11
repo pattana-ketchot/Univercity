@@ -13,7 +13,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { formatFeedbackDay, percentText, summaryLine } from '../src/lib/answerFeedbackReport.js'
+import { formatFeedbackDay, percentText, reasonRows, summaryLine } from '../src/lib/answerFeedbackReport.js'
 
 test('ยังไม่มีใครกดในกลุ่มนั้น แสดงขีดกลาง ไม่ใช่ 0%', () => {
   assert.equal(percentText(null), '—')
@@ -61,4 +61,26 @@ test('บรรทัดสรุปบอกทั้งจำนวนคร�
 test('รายงานว่างต้องไม่ทำให้บรรทัดสรุปพัง', () => {
   assert.match(summaryLine(undefined), /0 ครั้ง/)
   assert.match(summaryLine({}), /0 ครั้ง/)
+})
+
+test('แถวเหตุผลคิดสัดส่วนจากจำนวนครั้งที่เลือกเหตุผล ไม่ใช่ยอดกดว่าไม่ช่วย', () => {
+  // กดว่าไม่ช่วย 10 ครั้ง แต่เลือกเหตุผลแค่ 4 ครั้ง -> ตัวหารต้องเป็น 4
+  const rows = reasonRows(
+    { answered: 4, items: [{ key: 'wrong', n: 3 }, { key: 'unclear', n: 1 }] },
+    (k) => ({ wrong: 'ข้อมูลไม่ถูกต้อง', unclear: 'อ่านไม่เข้าใจ' }[k] || k)
+  )
+  assert.equal(rows.length, 2)
+  assert.equal(rows[0].label, 'ข้อมูลไม่ถูกต้อง')
+  assert.equal(rows[0].share, 0.75)
+  assert.equal(rows[1].share, 0.25)
+})
+
+test('เหตุผลที่ยังไม่มีใครเลือกไม่ต้องขึ้นเป็นแถวเปล่า', () => {
+  const rows = reasonRows({ answered: 1, items: [{ key: 'wrong', n: 1 }, { key: 'other', n: 0 }] })
+  assert.deepEqual(rows.map((r) => r.key), ['wrong'])
+})
+
+test('ยังไม่มีใครเลือกเหตุผลเลย คืนรายการว่าง ไม่พัง', () => {
+  assert.deepEqual(reasonRows({ answered: 0, items: [] }), [])
+  assert.deepEqual(reasonRows(undefined), [])
 })

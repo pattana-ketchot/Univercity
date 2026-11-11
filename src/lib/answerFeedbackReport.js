@@ -28,6 +28,26 @@ export const formatFeedbackDay = (iso) => {
   return `${Number(d)} ${month} ${Number(y) + 543}`
 }
 
+/**
+ * เหตุผลที่ผู้ใช้เลือก พร้อมสัดส่วนของแต่ละข้อ
+ *
+ * ตัวหารคือ "จำนวนครั้งที่เลือกเหตุผล" (`answered`) ไม่ใช่จำนวนครั้งที่กดว่าไม่ช่วย
+ * เพราะการเลือกเหตุผลไม่บังคับ ถ้าใช้ยอดไม่ช่วยเป็นตัวหาร ทุกข้อจะดูน้อยกว่าความจริง
+ * และผลรวมจะไม่เป็น 100% ซึ่งอ่านแล้วสับสนโดยไม่จำเป็น
+ */
+export const reasonRows = (reasons, labelOf) => {
+  const answered = reasons?.answered ?? 0
+  const items = Array.isArray(reasons?.items) ? reasons.items : []
+  return items
+    .filter((item) => (item?.n ?? 0) > 0)
+    .map((item) => ({
+      key: item.key,
+      label: labelOf ? labelOf(item.key) : item.key,
+      n: item.n,
+      share: answered ? item.n / answered : null
+    }))
+}
+
 /** บรรทัดสรุปใต้ตาราง — บอกจำนวนครั้งและช่วงเวลาเสมอ */
 export const summaryLine = (report) => {
   const all = report?.total?.all ?? 0

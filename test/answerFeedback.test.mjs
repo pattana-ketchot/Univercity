@@ -14,7 +14,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { feedbackPayload, hasCitation, sendAnswerFeedback } from '../src/lib/answerFeedback.js'
+import { FEEDBACK_REASONS, feedbackPayload, hasCitation, isReasonKey, sendAnswerFeedback } from '../src/lib/answerFeedback.js'
 
 test('คำตอบที่อ้างเอกสารหลายฉบับนับว่าอ้างเอกสาร', () => {
   assert.equal(hasCitation({ sources: [{ id: 'doc-1', page: 3 }, { id: 'doc-2' }] }), true)
@@ -61,7 +61,7 @@ test('ส่งไปที่เส้นทางเดียวที่ก�
     calls.push({ url, init })
     return { ok: true, status: 204 }
   }
-  const ok = await sendAnswerFeedback({ documentId: 'doc-1' }, true, fakeFetch)
+  const ok = await sendAnswerFeedback({ documentId: 'doc-1' }, true, undefined, fakeFetch)
 
   assert.equal(ok, true)
   assert.equal(calls.length, 1)
@@ -73,12 +73,41 @@ test('ส่งไปที่เส้นทางเดียวที่ก�
 
 test('หลังบ้านปฏิเสธ (เช่นชนเพดาน) คืน false ไม่ throw', async () => {
   const fakeFetch = async () => ({ ok: false, status: 429 })
-  assert.equal(await sendAnswerFeedback({}, true, fakeFetch), false)
+  assert.equal(await sendAnswerFeedback({}, true, undefined, fakeFetch), false)
 })
 
 test('fetch โยนข้อผิดพลาด ต้องคืน false เงียบ ๆ', async () => {
   const fakeFetch = async () => {
     throw new Error('เน็ตหลุด')
   }
-  assert.equal(await sendAnswerFeedback({}, false, fakeFetch), false)
+  assert.equal(await sendAnswerFeedback({}, false, undefined, fakeFetch), false)
+})
+
+test('เหตุผลมีห้าข้อ คีย์ไม่ซ้ำ และมีข้อความไทยครบ', () => {
+  assert.equal(FEEDBACK_REASONS.length, 5)
+  const keys = FEEDBACK_REASONS.map((r) => r.key)
+  assert.equal(new Set(keys).size, 5)
+  assert.ok(FEEDBACK_REASONS.every((r) => typeof r.label === 'string' && r.label.trim() !== ''))
+  assert.deepEqual(keys, ['off_topic', 'wrong', 'no_source', 'unclear', 'other'])
+})
+
+test('รับเฉพาะคีย์เหตุผลที่รู้จัก', () => {
+  assert.equal(isReasonKey('wrong'), true)
+  assert.equal(isReasonKey('ข้อความที่ผู้ใช้พิมพ์เอง'), false)
+  assert.equal(isReasonKey(undefined), false)
+})
+
+test('เลือกเหตุผลแล้วส่ง reason ไปด้วย', () => {
+  const payload = feedbackPayload({ documentId: 'doc-1' }, false, 'no_source')
+  assert.deepEqual(payload, { helpful: false, cited: true, reason: 'no_source' })
+})
+
+test('คีย์เหตุผลที่ไม่รู้จักถูกตัดทิ้งตั้งแต่ฝั่งเบราว์เซอร์ ไม่ส่งขึ้นไปเลย', () => {
+  // กันไม่ให้ข้อความอิสระหลุดขึ้นหลังบ้านผ่านช่องนี้
+  const payload = feedbackPayload({}, false, 'ตอบผิดเรื่องค่าเทอมครับ')
+  assert.deepEqual(Object.keys(payload).sort(), ['cited', 'helpful'])
+})
+
+test('ไม่เลือกเหตุผลก็ไม่มีช่อง reason ติดไป', () => {
+  assert.deepEqual(Object.keys(feedbackPayload({}, false)).sort(), ['cited', 'helpful'])
 })
