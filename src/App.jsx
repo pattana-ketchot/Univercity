@@ -25,6 +25,7 @@ import Profile from './pages/Admin/Profile'
 import AiSettings from './pages/Admin/AiSettings'
 import AdminSettings from './pages/Admin/Settings'
 import AdminLogs from './pages/Admin/Logs'
+import AdminAnswerFeedback from './pages/Admin/AnswerFeedback'
 import KnowledgeBase from './pages/Admin/KnowledgeBase'
 import SiteSync from './pages/Admin/SiteSync'
 import KnowledgeForm from './pages/Admin/KnowledgeForm'
@@ -66,6 +67,7 @@ function App() {
           <Route path="/admin/ai-settings" element={<AiSettings />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/logs" element={<AdminLogs />} />
+          <Route path="/admin/answer-feedback" element={<AdminAnswerFeedback />} />
           <Route path="/admin/courses/create" element={<CourseForm />} />
           <Route path="/admin/courses/edit/:id" element={<CourseForm />} />
           <Route path="/admin/news/create" element={<NewsForm />} />
