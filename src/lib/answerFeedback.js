@@ -14,6 +14,34 @@
 const ENDPOINT = '/api/site/answer-feedback'
 
 /**
+ * เหตุผลสำเร็จรูปที่ผู้ใช้เลือกได้หลังกดว่า "ไม่ช่วย"
+ *
+ * เป็นชุดปิดโดยตั้งใจ ไม่มีช่องพิมพ์อิสระในรอบนี้ — พอเก็บข้อความที่ผู้ใช้พิมพ์
+ * ระบบจะกลายเป็นที่เก็บข้อมูลของคนอื่นทันที (ต้องมีอายุข้อมูล ต้องมีคนอ่านจริง
+ * ต้องตัดสินใจว่าใครมีสิทธิ์อ่าน) ซึ่งยังไม่มีหลักฐานว่าจำเป็น
+ *
+ * ถ้าวันหนึ่ง "อื่น ๆ" ถูกเลือกเยอะผิดสังเกต แปลว่าสี่ข้อแรกไม่พอ ค่อยเพิ่มช่องพิมพ์
+ * ตอนนั้นจะรู้ด้วยว่าควรถามอะไร แทนที่จะเดาเอาตอนนี้
+ *
+ * แต่ละเหตุผลนำไปสู่คนละการแก้ จึงไม่รวมเป็นข้อเดียว
+ *   off_topic  -> ปัญหาการเข้าใจคำถาม
+ *   wrong      -> ข้อมูลในคลังผิดหรือเก่า
+ *   no_source  -> คลังความรู้ไม่มีเรื่องนั้น
+ *   unclear    -> วิธีเรียบเรียงคำตอบ
+ */
+export const FEEDBACK_REASONS = [
+  { key: 'off_topic', label: 'ไม่ตรงคำถาม' },
+  { key: 'wrong', label: 'ข้อมูลไม่ถูกต้อง' },
+  { key: 'no_source', label: 'ไม่มีที่มาอ้างอิง' },
+  { key: 'unclear', label: 'อ่านไม่เข้าใจ' },
+  { key: 'other', label: 'อื่น ๆ' }
+]
+
+const REASON_KEYS = FEEDBACK_REASONS.map((r) => r.key)
+
+export const isReasonKey = (key) => REASON_KEYS.includes(key)
+
+/**
  * คำตอบใบนี้อ้างเอกสารจริงไหม
  *
  * ใช้เกณฑ์เดียวกับ components/AnswerActions ที่ตัดสินว่าจะขึ้นปุ่มเอกสารหรือไม่
@@ -24,10 +52,17 @@ export const hasCitation = (source) => {
   return listed.length > 0 || Boolean(source?.documentId)
 }
 
-/** ก้อนข้อมูลที่จะส่งขึ้นหลังบ้าน — แยกออกมาเพื่อให้ทดสอบได้ว่าไม่มีอะไรเกินนี้หลุดไป */
-export const feedbackPayload = (source, helpful) => ({
+/**
+ * ก้อนข้อมูลที่จะส่งขึ้นหลังบ้าน — แยกออกมาเพื่อให้ทดสอบได้ว่าไม่มีอะไรเกินนี้หลุดไป
+ *
+ * ส่งเหตุผลมาด้วยเมื่อผู้ใช้เลือกเหตุผลหลังกดว่าไม่ช่วย · หลังบ้านจะนับเฉพาะเหตุผล
+ * ในคำขอนั้น ไม่นับ "ไม่ช่วย" ซ้ำอีกครั้ง (การกดหนึ่งครั้งต้องนับครั้งเดียว)
+ * คีย์ที่ไม่รู้จักถูกตัดทิ้งตรงนี้เลย ไม่ปล่อยให้ไปถึงหลังบ้าน
+ */
+export const feedbackPayload = (source, helpful, reason) => ({
   helpful: Boolean(helpful),
-  cited: hasCitation(source)
+  cited: hasCitation(source),
+  ...(isReasonKey(reason) ? { reason } : {})
 })
 
 /**
@@ -39,14 +74,14 @@ export const feedbackPayload = (source, helpful) => ({
  * คืนค่าเป็น true/false ไว้ให้ชุดทดสอบตรวจ ไม่ได้เอาไปแสดงบนหน้าจอ — หน้าจอขึ้น
  * คำขอบคุณทันทีที่กด ไม่รอผลจากเซิร์ฟเวอร์ เพราะการรอไม่ได้ช่วยให้ผู้ใช้ตัดสินใจอะไรต่อ
  */
-export const sendAnswerFeedback = async (source, helpful, fetchImpl) => {
+export const sendAnswerFeedback = async (source, helpful, reason, fetchImpl) => {
   const send = fetchImpl || (typeof fetch === 'function' ? fetch : null)
   if (!send) return false
   try {
     const res = await send(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(feedbackPayload(source, helpful))
+      body: JSON.stringify(feedbackPayload(source, helpful, reason))
     })
     return Boolean(res && res.ok)
   } catch {

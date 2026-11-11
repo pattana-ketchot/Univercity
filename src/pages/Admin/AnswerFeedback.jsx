@@ -3,7 +3,8 @@ import { FileText, Loader2, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react
 import { useAdminAuth } from '../../hooks/useAdminAuth'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { apiJson } from '../../lib/apiAuth'
-import { formatFeedbackDay, percentText, summaryLine } from '../../lib/answerFeedbackReport'
+import { FEEDBACK_REASONS } from '../../lib/answerFeedback'
+import { formatFeedbackDay, percentText, reasonRows, summaryLine } from '../../lib/answerFeedbackReport'
 
 // หน้าอ่านคะแนนที่ผู้ใช้กดใต้คำตอบของหน้าแชต
 //
@@ -17,6 +18,11 @@ import { formatFeedbackDay, percentText, summaryLine } from '../../lib/answerFee
 // ไม่ช่วยมากกว่าอย่างชัดเจน แปลว่าควรเติมเอกสารเข้าคลังความรู้ ไม่ใช่ไปแก้วิธีตอบ
 
 const RANGES = [7, 30, 90]
+
+// ใช้ชื่อเหตุผลชุดเดียวกับที่แสดงในหน้าแชต ไม่ตั้งชื่อใหม่ที่นี่ — ไม่งั้นวันหนึ่ง
+// สองที่จะเรียกเหตุผลเดียวกันคนละชื่อ แล้วคุยกันไม่รู้เรื่อง
+const reasonLabel = (key) =>
+  FEEDBACK_REASONS.find((r) => r.key === key)?.label || key
 
 const Stat = ({ icon: Icon, label, value, hint, tone = 'plain' }) => (
   <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -138,6 +144,37 @@ const AnswerFeedbackContent = () => {
             <SplitRow label="คำตอบที่อ้างเอกสาร" data={report.cited} note="ตอบจากเอกสารหลักสูตรที่ยืนยันฉบับได้" />
             <SplitRow label="คำตอบที่ไม่มีเอกสารอ้าง" data={report.uncited} note="ตอบจากความรู้ทั่วไปของโมเดล" />
           </div>
+
+          {(() => {
+            const rows = reasonRows(report.reasons, reasonLabel)
+            const answered = report.reasons?.answered ?? 0
+            return (
+              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <h3 className="mb-1 text-sm font-bold text-gray-900">เหตุผลที่กดว่าไม่ช่วย</h3>
+                <p className="mb-3 text-xs text-gray-500">
+                  เลือกเหตุผลไปแล้ว {answered} ครั้ง จากการกดว่าไม่ช่วย {total.down} ครั้ง ·
+                  การเลือกไม่บังคับ ตัวเลขนี้จึงน้อยกว่าเสมอ และเปอร์เซ็นต์คิดจาก {answered} ครั้งที่เลือก
+                </p>
+                {rows.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-gray-400">ยังไม่มีใครเลือกเหตุผลในช่วงนี้</p>
+                ) : (
+                  <div className="space-y-2">
+                    {rows.map((row) => (
+                      <div key={row.key} className="flex items-center gap-3">
+                        <span className="w-32 flex-shrink-0 text-sm text-gray-700">{row.label}</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+                          <div className="h-full rounded-full bg-pnru" style={{ width: `${Math.round((row.share || 0) * 100)}%` }} />
+                        </div>
+                        <span className="w-20 flex-shrink-0 text-right text-sm text-gray-600">
+                          {row.n} · {percentText(row.share)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
 
           <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
             <h3 className="border-b border-gray-100 px-5 py-4 text-sm font-bold text-gray-900">รายวัน</h3>
