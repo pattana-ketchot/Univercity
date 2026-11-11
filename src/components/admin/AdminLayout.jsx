@@ -10,6 +10,7 @@ import {
   Users,
   Settings,
   ScrollText,
+  ThumbsUp,
   LogOut,
   Menu,
   Crown,
@@ -81,6 +82,9 @@ const NAV_ITEMS = [
   // เปิดคืนด้วยการเปลี่ยน enabled กลับเป็น true (เส้นทาง /admin/ai-settings พาไปแดชบอร์ดระหว่างนี้)
   { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: false, adminOnly: true },
   { id: 'settings', label: 'ตั้งค่าระบบ', icon: Settings, to: '/admin/settings', enabled: true, adminOnly: true },
+  // คะแนนที่ผู้ใช้กดใต้คำตอบของหน้าแชต — ไม่ใช่ adminOnly เพราะไม่มีข้อมูลส่วนบุคคล
+  // และคนที่ควรเห็นที่สุดคือคนที่ดูแลเนื้อหา ซึ่งเป็น editor ได้
+  { id: 'answer-feedback', label: 'คะแนนคำตอบ', icon: ThumbsUp, to: '/admin/answer-feedback', enabled: true },
   { id: 'logs', label: 'ประวัติการใช้งาน', icon: ScrollText, to: '/admin/logs', enabled: true, adminOnly: true }
 ]
 
