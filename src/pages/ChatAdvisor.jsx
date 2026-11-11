@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import AnswerActions from '../components/AnswerActions'
 import AnswerFeedback from '../components/AnswerFeedback'
+import { mergeAnswerSources, parseSourcesTrailer, stripSourcesTrailer } from '../lib/answerSources'
 import {
   Briefcase,
   Bot,
@@ -131,7 +132,10 @@ const ChatAdvisor = () => {
           messages: history.map(({ role, content }) => ({ role, content })),
           // ส่งเป็น id ของตัวเลือก ไม่ใช่ชื่อรุ่น · หลังบ้านปฏิเสธ id ที่ไม่รู้จักแล้ว
           // ถอยไปใช้ค่าที่ผู้ดูแลตั้งไว้ จึงส่งไปได้แม้หลังบ้านยังไม่รองรับ
-          ...(modelChoice ? { model_choice: modelChoice } : {})
+          ...(modelChoice ? { model_choice: modelChoice } : {}),
+          // ขอรายการที่มาต่อท้ายสตรีม — หลังบ้านส่งให้เฉพาะผู้เรียกที่ขอ จึงไม่กระทบ
+          // หน้าเว็บรุ่นเก่าที่ยังค้างอยู่ในเบราว์เซอร์ของผู้ใช้
+          want_sources: true
         })
       })
 
@@ -192,6 +196,9 @@ const ChatAdvisor = () => {
         const { done, value } = await reader.read()
         if (done) break
         content += decoder.decode(value, { stream: true })
+        // ท้ายสตรีมเป็นรายการที่มาแบบมีโครงสร้าง ไม่ใช่ข้อความให้ผู้ใช้อ่าน — ตัดก่อนแสดงเสมอ
+        // (ตัดทุกรอบ เพราะตัวคั่นอาจถูกแบ่งมาหลายก้อน ดู lib/answerSources)
+        const shown = stripSourcesTrailer(content)
 
         if (!started) {
           started = true
@@ -201,7 +208,7 @@ const ChatAdvisor = () => {
           setMessages(prev => [...prev, {
             id: nextMessageId(),
             role: 'assistant',
-            content,
+            content: shown,
             source,
             streaming: true,
             timestamp: new Date()
@@ -209,19 +216,28 @@ const ChatAdvisor = () => {
         } else {
           setMessages(prev => {
             const updated = [...prev]
-            updated[updated.length - 1] = { ...updated[updated.length - 1], content }
+            updated[updated.length - 1] = { ...updated[updated.length - 1], content: shown }
             return updated
           })
         }
       }
 
       // พิมพ์จบแล้ว — ปลดธง streaming ของใบล่าสุด ปุ่มให้คะแนนจึงขึ้นตอนนี้
+      //
+      // ที่มาที่รองรับคำตอบมาถึงตอนนี้เท่านั้น (หลังบ้านคัดหน้าที่รองรับหลังเขียนคำตอบจบ)
+      // จึงอัปเดตช่อง source ของใบล่าสุดพร้อมกันไปเลย ปุ่มเอกสารจะขึ้นตอนคำตอบจบ
       if (started) {
+        const withSources = mergeAnswerSources(source, parseSourcesTrailer(content))
         setMessages(prev => {
           const updated = [...prev]
           const last = updated[updated.length - 1]
           if (last && last.role === 'assistant') {
-            updated[updated.length - 1] = { ...last, streaming: false }
+            updated[updated.length - 1] = {
+              ...last,
+              content: stripSourcesTrailer(content),
+              source: withSources,
+              streaming: false
+            }
           }
           return updated
         })
