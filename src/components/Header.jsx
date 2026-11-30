@@ -52,7 +52,7 @@ const Header = () => {
     <header className="bg-white shadow-sm w-full overflow-visible relative z-10">
       <div className="max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-20 flex items-center relative overflow-visible">
         {/* Logo and University Name */}
-        <Link to="/" className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+        <Link to="/" className="relative top-1.5 flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
           {/* Logo */}
           <div className="flex items-center">
             <img
