@@ -14,7 +14,7 @@ const Hero = () => {
       >
         {/* Sharp base image — always fully visible underneath */}
         <img
-          src="/assets/hero-building3.webp"
+          src="/assets/hero-campus.webp"
           alt="University Campus"
           className="absolute inset-0 w-full h-full object-cover"
           style={{ objectPosition: '50% 80%' }}
@@ -29,7 +29,7 @@ const Hero = () => {
             - maskImage stops: 0%-40% = fully blurred, 40%-65% = fades out, 65%-100% = fully sharp (mask fully transparent)
             - "to right" = blur fades left→right; use "to left" / "to bottom" / "to top" to blur a different side */}
         <img
-          src="/assets/hero-building3.webp"
+          src="/assets/hero-campus.webp"
           alt=""
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover"
