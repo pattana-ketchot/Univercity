@@ -248,11 +248,11 @@ const KnowledgeFormContent = ({ user }) => {
             rows={10}
             value={form.content}
             onChange={handleChange}
-            placeholder="พิมพ์เนื้อหาที่ต้องการให้ SCI Advisor ใช้ตอบคำถาม เช่น รายละเอียดค่าเทอม, ระเบียบต่างๆ, คำถามที่พบบ่อย"
+            placeholder="พิมพ์เนื้อหาที่ต้องการให้ A.I.D.A. ใช้ตอบคำถาม เช่น รายละเอียดค่าเทอม, ระเบียบต่างๆ, คำถามที่พบบ่อย"
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pnru font-mono text-sm"
           />
           <p className="text-xs text-gray-400 mt-1.5">
-            เนื้อหาจะถูกแบ่งเป็นส่วนย่อยและแปลงเป็น embedding อัตโนมัติหลังบันทึก เพื่อให้ SCI Advisor ค้นหาและอ้างอิงได้
+            เนื้อหาจะถูกแบ่งเป็นส่วนย่อยและแปลงเป็น embedding อัตโนมัติหลังบันทึก เพื่อให้ A.I.D.A. ค้นหาและอ้างอิงได้
           </p>
         </div>
 

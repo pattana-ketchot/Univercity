@@ -7,7 +7,7 @@ const AboutSection = () => {
       id: 1,
       icon: Users,
       title: 'เราเป็นใคร',
-      content: 'SCI Advisor คือระบบแนะนำสาขาและอาชีพที่พัฒนาขึ้นเพื่อช่วยให้นักศึกษาค้นพบเส้นทางที่เหมาะกับตนเองได้ง่ายขึ้น'
+      content: 'A.I.D.A. คือระบบแนะนำสาขาและอาชีพที่พัฒนาขึ้นเพื่อช่วยให้นักศึกษาค้นพบเส้นทางที่เหมาะกับตนเองได้ง่ายขึ้น'
     },
     {
       id: 2,
@@ -74,7 +74,7 @@ const AboutSection = () => {
 
           {/* Title */}
           <Reveal as="h2" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-3 sm:mb-4">
-            About SCI Advisor
+            About A.I.D.A.
           </Reveal>
 
           {/* Description */}

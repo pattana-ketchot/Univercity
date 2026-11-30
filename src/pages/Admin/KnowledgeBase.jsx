@@ -129,7 +129,7 @@ const KnowledgeBaseContent = ({ canEdit, isAdmin }) => {
           <p className="p-6 text-center text-gray-500">กำลังโหลด...</p>
         ) : filteredArticles.length === 0 ? (
           <p className="p-6 text-center text-gray-500">
-            {search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูลความรู้ — เพิ่มเนื้อหาให้ SCI Advisor ใช้ตอบคำถามได้ที่นี่'}
+            {search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูลความรู้ — เพิ่มเนื้อหาให้ A.I.D.A. ใช้ตอบคำถามได้ที่นี่'}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -224,7 +224,7 @@ const KnowledgeBase = () => {
       <div className="flex items-start gap-2 bg-[#E8F5F1] text-pnru text-sm rounded-lg p-3 mb-6">
         <BrainCircuit className="w-5 h-5 flex-shrink-0 mt-0.5" />
         <span>
-          เนื้อหาที่เพิ่มที่นี่จะถูกแปลงเป็น embedding และให้ <strong>SCI Advisor</strong> (แชท AI) ใช้เป็นข้อมูลอ้างอิงตอบคำถามผู้ใช้ทั่วไป
+          เนื้อหาที่เพิ่มที่นี่จะถูกแปลงเป็น embedding และให้ <strong>A.I.D.A.</strong> (แชท AI) ใช้เป็นข้อมูลอ้างอิงตอบคำถามผู้ใช้ทั่วไป
           เหมาะกับข้อมูลทั่วไปที่ไม่ผูกกับหลักสูตรหรือข่าวโดยตรง เช่น ค่าเทอม ระเบียบการ คำถามที่พบบ่อย
         </span>
       </div>

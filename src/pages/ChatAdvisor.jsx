@@ -284,7 +284,7 @@ const ChatAdvisor = () => {
             <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200">
               <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
                 <Sparkles className="w-6 h-6 text-pnru" />
-                คุยกับ SCI Advisor
+                คุยกับ A.I.D.A.
               </h2>
               <p className="text-sm text-gray-600 mt-1">
                 ผู้ช่วยแนะแนวสาขา หลักสูตร และอาชีพ • <span className="text-green-600">พร้อมให้คำปรึกษา</span>
@@ -448,7 +448,7 @@ const ChatAdvisor = () => {
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="สอบถาม SCI Advisor"
+                    placeholder="สอบถาม A.I.D.A."
                     rows="1"
                     className="w-full px-3 sm:px-4 py-2.5 text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pnru resize-none max-h-32"
                     style={{ minHeight: '44px' }}
