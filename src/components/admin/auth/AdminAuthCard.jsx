@@ -9,7 +9,7 @@ const AdminAuthCard = ({ title, subtitle, children, footer }) => (
   >
     <div className="flex flex-col items-center text-center">
       <img
-        src="/assets/logo.png"
+        src="/assets/logo-aida.png"
         alt="โลโก้มหาวิทยาลัย"
         className="h-16 w-auto object-contain"
         onError={(e) => {

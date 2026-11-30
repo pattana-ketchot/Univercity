@@ -56,7 +56,7 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center -mb-6 sm:-mb-7 md:-mb-9 lg:-mb-11 xl:-mb-11 2xl:-mb-16">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-aida.png"
               alt="University Logo"
               className="h-14 sm:h-16 md:h-20 lg:h-24 xl:h-24 2xl:h-36 w-auto"
               onError={(e) => {
@@ -71,7 +71,7 @@ const Header = () => {
 
           {/* University Name - Stay in Header */}
           <div className="flex flex-col mt-2 min-w-0">
-            <h1 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold text-pnru leading-tight truncate">STPNRU</h1>
+            <h1 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold text-pnru leading-tight truncate">AIDA PNRU</h1>
             <p className="text-xs sm:text-sm text-gray-600 truncate">คณะวิทยาศาสตร์และเทคโนโลยี</p>
           </div>
         </Link>
