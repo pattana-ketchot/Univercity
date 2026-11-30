@@ -72,7 +72,7 @@ const AiSettingsContent = () => {
           </div>
           <div>
             <h3 className="text-base font-bold text-gray-900">โมเดล AI ที่ใช้งาน</h3>
-            <p className="text-sm text-gray-400">ใช้กับ SCI Advisor (/chat) และระบบแนะนำสาขา (/find-major)</p>
+            <p className="text-sm text-gray-400">ใช้กับ A.I.D.A. (/chat) และระบบแนะนำสาขา (/find-major)</p>
           </div>
         </div>
 

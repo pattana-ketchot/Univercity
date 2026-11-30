@@ -124,7 +124,7 @@ const AnswerFeedbackContent = () => {
       {!error && !hasAny && (
         <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center">
           <p className="text-sm text-gray-500">ยังไม่มีใครกดให้คะแนนในช่วง {report?.days ?? days} วันที่ผ่านมา</p>
-          <p className="mt-1 text-xs text-gray-400">ปุ่มอยู่ใต้คำตอบของ SCI Advisor ในหน้าแชต</p>
+          <p className="mt-1 text-xs text-gray-400">ปุ่มอยู่ใต้คำตอบของ A.I.D.A. ในหน้าแชต</p>
         </div>
       )}
 

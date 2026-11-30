@@ -264,7 +264,7 @@ const FindMajorResult = () => {
               <div className="bg-white rounded-xl border border-gray-200 p-10 flex flex-col items-center justify-center text-center">
                 <Loader2 className="w-10 h-10 text-pnru animate-spin mb-4" />
                 <h3 className="text-lg font-semibold text-gray-800 mb-1">AI กำลังวิเคราะห์คำตอบของคุณ...</h3>
-                <p className="text-sm text-gray-500">SCI Advisor กำลังเทียบคำตอบของคุณกับสาขาที่เปิดสอนทั้งหมด</p>
+                <p className="text-sm text-gray-500">A.I.D.A. กำลังเทียบคำตอบของคุณกับสาขาที่เปิดสอนทั้งหมด</p>
               </div>
             )}
 

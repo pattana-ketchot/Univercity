@@ -44,7 +44,7 @@ const Header = () => {
     { path: '/find-major', label: 'ค้นหาสาขาที่เหมาะกับฉัน' },
     { path: '/courses', label: 'หลักสูตรทั้งหมด' },
     { path: '/compare', label: 'เปรียบเทียบสาขา' },
-    { path: '/chat', label: 'แชทกับ Sci Advisor' },
+    { path: '/chat', label: 'แชทกับ A.I.D.A.' },
     { path: '/#about', label: 'เกี่ยวกับเรา' }
   ]
 
