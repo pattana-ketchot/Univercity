@@ -54,11 +54,11 @@ const Header = () => {
         {/* Logo and University Name */}
         <Link to="/" className="relative top-1.5 flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
           {/* Logo */}
-          <div className="flex items-center">
+          <div className="flex items-center md:-mb-3 lg:-mb-6">
             <img
               src="/assets/logo-aida.png"
               alt="University Logo"
-              className="h-11 sm:h-12 md:h-14 w-auto"
+              className="h-14 sm:h-16 md:h-20 lg:h-24 w-auto"
               onError={(e) => {
                 e.target.style.display = 'none'
                 e.target.nextSibling.style.display = 'flex'
