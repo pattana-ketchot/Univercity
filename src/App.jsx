@@ -30,9 +30,11 @@ import KnowledgeBase from './pages/Admin/KnowledgeBase'
 import SiteSync from './pages/Admin/SiteSync'
 import KnowledgeForm from './pages/Admin/KnowledgeForm'
 import ProtectedAdminRoute from './components/admin/auth/ProtectedAdminRoute'
+import ErrorBoundary from './components/ErrorBoundary'
 
 function App() {
   return (
+    <ErrorBoundary>
     <Router>
       <Routes>
         {/* Routes with Header & Footer */}
@@ -79,6 +81,7 @@ function App() {
         </Route>
       </Routes>
     </Router>
+    </ErrorBoundary>
   )
 }
 
