@@ -52,13 +52,13 @@ const Header = () => {
     <header className="bg-white shadow-sm w-full overflow-visible relative z-10">
       <div className="max-w-[1920px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-20 flex items-center relative overflow-visible">
         {/* Logo and University Name */}
-        <Link to="/" className="flex items-center gap-1.5 xl:gap-2 flex-shrink-0">
+        <Link to="/" className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
           {/* Logo */}
-          <div className="flex items-center -mb-6 sm:-mb-7 md:-mb-9 lg:-mb-11 xl:-mb-11 2xl:-mb-16">
+          <div className="flex items-center">
             <img
               src="/assets/logo-aida.png"
               alt="University Logo"
-              className="h-14 sm:h-16 md:h-20 lg:h-24 xl:h-24 2xl:h-36 w-auto"
+              className="h-11 sm:h-12 md:h-14 w-auto"
               onError={(e) => {
                 e.target.style.display = 'none'
                 e.target.nextSibling.style.display = 'flex'
@@ -70,9 +70,9 @@ const Header = () => {
           </div>
 
           {/* University Name - Stay in Header */}
-          <div className="flex flex-col mt-2 min-w-0">
-            <h1 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold text-pnru leading-tight truncate">AIDA PNRU</h1>
-            <p className="text-xs sm:text-sm text-gray-600 truncate">คณะวิทยาศาสตร์และเทคโนโลยี</p>
+          <div className="flex flex-col justify-center min-w-0">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-wide text-pnru leading-none truncate">AIDA PNRU</h1>
+            <p className="mt-1 text-xs sm:text-sm text-gray-600 leading-tight truncate">คณะวิทยาศาสตร์และเทคโนโลยี</p>
           </div>
         </Link>
 
