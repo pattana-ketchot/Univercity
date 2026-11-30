@@ -59,11 +59,21 @@ export const hasCitation = (source) => {
  * ในคำขอนั้น ไม่นับ "ไม่ช่วย" ซ้ำอีกครั้ง (การกดหนึ่งครั้งต้องนับครั้งเดียว)
  * คีย์ที่ไม่รู้จักถูกตัดทิ้งตรงนี้เลย ไม่ปล่อยให้ไปถึงหลังบ้าน
  */
-export const feedbackPayload = (source, helpful, reason) => ({
+export const feedbackPayload = (source, helpful, reason, question) => ({
   helpful: Boolean(helpful),
   cited: hasCitation(source),
-  ...(isReasonKey(reason) ? { reason } : {})
+  ...(isReasonKey(reason) ? { reason } : {}),
+  ...(missedQuestion(helpful, reason, question) ? { question: missedQuestion(helpful, reason, question) } : {})
 })
+
+/**
+ * คำถามที่จะส่งไปเก็บ — ส่งเฉพาะตอนกดว่าไม่ช่วยครั้งแรก (ไม่ใช่คำขอเลือกเหตุผล)
+ * เพื่อให้ผู้ดูแลรู้ว่าระบบพลาดเรื่องอะไร · กดว่าช่วยได้ไม่ส่งคำถามเลย
+ */
+export const missedQuestion = (helpful, reason, question) => {
+  if (helpful || isReasonKey(reason) || typeof question !== 'string') return ''
+  return question.trim().slice(0, 500)
+}
 
 /**
  * ส่งคะแนนขึ้นหลังบ้าน — **กลืนข้อผิดพลาดทั้งหมดโดยเจตนา**
@@ -74,14 +84,14 @@ export const feedbackPayload = (source, helpful, reason) => ({
  * คืนค่าเป็น true/false ไว้ให้ชุดทดสอบตรวจ ไม่ได้เอาไปแสดงบนหน้าจอ — หน้าจอขึ้น
  * คำขอบคุณทันทีที่กด ไม่รอผลจากเซิร์ฟเวอร์ เพราะการรอไม่ได้ช่วยให้ผู้ใช้ตัดสินใจอะไรต่อ
  */
-export const sendAnswerFeedback = async (source, helpful, reason, fetchImpl) => {
+export const sendAnswerFeedback = async (source, helpful, reason, fetchImpl, question) => {
   const send = fetchImpl || (typeof fetch === 'function' ? fetch : null)
   if (!send) return false
   try {
     const res = await send(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(feedbackPayload(source, helpful, reason))
+      body: JSON.stringify(feedbackPayload(source, helpful, reason, question))
     })
     return Boolean(res && res.ok)
   } catch {

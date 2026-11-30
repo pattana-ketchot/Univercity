@@ -31,14 +31,14 @@ const THUMB =
 const CHIP =
   'rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:border-pnru hover:text-pnru'
 
-const AnswerFeedback = ({ source }) => {
+const AnswerFeedback = ({ source, question }) => {
   // null = ยังไม่ได้ให้คะแนน · 'asking' = กดไม่ช่วยแล้วกำลังถามเหตุผล · 'done' = จบ
   const [stage, setStage] = useState(null)
 
   const give = (helpful) => {
     setStage(helpful ? 'done' : 'asking')
     // ไม่ await โดยเจตนา — ผลของการส่งไม่มีผลกับสิ่งที่ผู้ใช้เห็น
-    sendAnswerFeedback(source, helpful)
+    sendAnswerFeedback(source, helpful, undefined, undefined, question)
   }
 
   const giveReason = (reason) => {
@@ -58,6 +58,7 @@ const AnswerFeedback = ({ source }) => {
     return (
       <div className="mt-3 border-t border-gray-200 pt-2">
         <p className="text-xs text-gray-500">ขอบคุณครับ · ถ้าบอกได้ว่าติดตรงไหน จะช่วยให้แก้ได้ตรงขึ้น</p>
+        <p className="mt-1 text-xs text-gray-400">คำถามนี้ถูกบันทึกแบบไม่ระบุตัวตนเพื่อใช้ปรับปรุงระบบ</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {FEEDBACK_REASONS.map((reason) => (
             <button

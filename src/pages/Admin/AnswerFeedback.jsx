@@ -4,6 +4,7 @@ import { useAdminAuth } from '../../hooks/useAdminAuth'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { apiJson } from '../../lib/apiAuth'
 import { FEEDBACK_REASONS } from '../../lib/answerFeedback'
+import MissedQuestions from '../../components/admin/MissedQuestions'
 import { formatFeedbackDay, percentText, reasonRows, summaryLine } from '../../lib/answerFeedbackReport'
 
 // หน้าอ่านคะแนนที่ผู้ใช้กดใต้คำตอบของหน้าแชต
@@ -218,6 +219,8 @@ const AnswerFeedbackContent = () => {
           </div>
         </>
       )}
+
+      <MissedQuestions days={days} />
 
       <div className="rounded-2xl border border-amber-100 bg-amber-50 p-5">
         <h3 className="mb-2 text-sm font-bold text-amber-900">อ่านตัวเลขนี้อย่างไรให้ไม่ผิด</h3>

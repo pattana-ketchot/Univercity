@@ -373,7 +373,10 @@ const ChatAdvisor = () => {
                           {msg.role === 'assistant' && <AnswerActions source={msg.source} />}
 
                           {msg.role === 'assistant' && !msg.streaming && !msg.error && (
-                            <AnswerFeedback source={msg.source} />
+                            <AnswerFeedback
+                              source={msg.source}
+                              question={messages.slice(0, index).reverse().find((m) => m.role === 'user')?.content}
+                            />
                           )}
                         </div>
                       </div>

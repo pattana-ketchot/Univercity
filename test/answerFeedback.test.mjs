@@ -111,3 +111,19 @@ test('คีย์เหตุผลที่ไม่รู้จักถู�
 test('ไม่เลือกเหตุผลก็ไม่มีช่อง reason ติดไป', () => {
   assert.deepEqual(Object.keys(feedbackPayload({}, false)).sort(), ['cited', 'helpful'])
 })
+
+test('คำถามถูกส่งเฉพาะตอนกดว่าไม่ช่วยครั้งแรก', () => {
+  assert.deepEqual(feedbackPayload({}, false, undefined, '  ค่าเทอมเท่าไหร่  '),
+    { helpful: false, cited: false, question: 'ค่าเทอมเท่าไหร่' })
+  assert.equal('question' in feedbackPayload({}, true, undefined, 'ค่าเทอมเท่าไหร่'), false)
+  assert.equal('question' in feedbackPayload({}, false, 'wrong', 'ค่าเทอมเท่าไหร่'), false)
+  assert.equal('question' in feedbackPayload({}, false, undefined, '   '), false)
+  assert.equal(feedbackPayload({}, false, undefined, 'ก'.repeat(900)).question.length, 500)
+})
+
+test('sendAnswerFeedback ส่งคำถามไปกับคำขอ', async () => {
+  let body = null
+  const fakeFetch = async (_url, init) => { body = JSON.parse(init.body); return { ok: true } }
+  await sendAnswerFeedback({}, false, undefined, fakeFetch, 'หอพักมีไหม')
+  assert.equal(body.question, 'หอพักมีไหม')
+})
