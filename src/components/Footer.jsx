@@ -43,7 +43,7 @@ const Footer = () => {
             <div className="flex items-center gap-2">
               <img
                 src="/assets/logo-aida.png"
-                alt="AIDA PNRU Logo"
+                alt="A.I.D.A. PNRU Logo"
                 className="h-12 sm:h-14 md:h-16 w-auto"
                 onError={(e) => {
                   e.target.style.display = 'none'
