@@ -71,7 +71,7 @@ const Header = () => {
 
           {/* University Name - Stay in Header */}
           <div className="flex flex-col justify-center min-w-0">
-            <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-wide text-pnru leading-none truncate">AIDA PNRU</h1>
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-wide text-pnru leading-none truncate">A.I.D.A. PNRU</h1>
             <p className="mt-1 text-xs sm:text-sm text-gray-600 leading-tight truncate">คณะวิทยาศาสตร์และเทคโนโลยี</p>
           </div>
         </Link>
