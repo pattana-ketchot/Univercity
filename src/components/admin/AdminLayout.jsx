@@ -45,17 +45,14 @@ const formatThaiDate = (value) => {
 const fetchRecentActivity = async () => {
   // ล้มเหลวฝั่งใดฝั่งหนึ่งต้องไม่ทำให้แถบกิจกรรมหายทั้งแถบ
   const safe = (path) => apiJson(path).catch(() => null)
-  const [news, courses, knowledge] = await Promise.all([
-    safe('/api/site-admin/news'),
+  // เมนู "ข่าวสาร" ถูกถอดออก (1 ธ.ค. 2569) เพราะหน้าเว็บฝั่งผู้ใช้ไม่เคยแสดงข่าวจากตารางนั้น
+  // ข่าวที่ผู้ใช้เห็นมาจาก SCI Connect — แถบนี้จึงไม่ดึงข่าวชุดนั้นมาแสดงแล้ว
+  const [courses, knowledge] = await Promise.all([
     safe('/api/site-admin/courses'),
     safe('/api/site-admin/knowledge')
   ])
 
   return [
-    ...(news?.news || []).slice(0, 5).map((n) => ({
-      key: `news-${n.id}`, type: 'news', title: n.title, at: n.published_on || n.created_at,
-      to: `/admin/news/edit/${n.id}`
-    })),
     ...(courses?.courses || []).slice(0, 5).map((c) => ({
       key: `course-${c.id}`, type: 'course', title: c.title, at: c.created_at,
       to: `/admin/courses/edit/${c.id}`
@@ -76,7 +73,6 @@ const NAV_ITEMS = [
   { id: 'courses', label: 'หลักสูตร', icon: GraduationCap, to: '/admin/dashboard?tab=courses', enabled: true },
   { id: 'sciconnect', label: 'SCI Connect', icon: Rss, to: '/admin/dashboard?tab=sciconnect', enabled: true },
   { id: 'knowledge', label: 'คลังความรู้ (RAG)', icon: BrainCircuit, to: '/admin/knowledge', enabled: true },
-  { id: 'news', label: 'ข่าวสาร', icon: Newspaper, to: '/admin/dashboard?tab=news', enabled: true },
   { id: 'site-sync', label: 'ตรวจข้อมูลจากเว็บคณะ', icon: RefreshCw, to: '/admin/site-sync', enabled: true, adminOnly: true },
   // ปิดไว้ชั่วคราว — หน้าตั้งค่า AI ยังอยู่ระหว่างพัฒนา ของที่ขึ้นอยู่ตอนนี้มีแค่ช่องชื่อโมเดล
   { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: true, adminOnly: true },

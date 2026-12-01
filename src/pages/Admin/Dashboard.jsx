@@ -257,11 +257,10 @@ const DashboardContent = ({ activeTab, canEdit, isAdmin }) => {
           ) : (
             <>
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5">
                 {[
                   { id: 'users', label: 'ผู้ใช้งานทั้งหมด', value: overview?.stats.users ?? 0, icon: Users },
                   { id: 'courses', label: 'หลักสูตรทั้งหมด', value: overview?.stats.courses ?? 0, icon: GraduationCap },
-                  { id: 'news', label: 'ข่าวสารทั้งหมด', value: overview?.stats.news ?? 0, icon: Newspaper },
                   { id: 'knowledge', label: 'คลังความรู้ AI', value: overview?.stats.knowledge ?? 0, icon: Bot }
                 ].map((card) => (
                   <div key={card.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 lg:p-6">
