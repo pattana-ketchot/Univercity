@@ -32,6 +32,7 @@ const ChatButton = () => {
           <div className="absolute right-2 top-2 z-10 flex gap-1">
             <Link
               to="/chat"
+              onClick={() => setOpen(false)}
               aria-label="เปิดแชทเต็มหน้า"
               className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-pnru"
             >

@@ -53,9 +53,18 @@ const stageFor = (seconds, stages = WAIT_STAGES) => {
 let messageSeq = 0
 const nextMessageId = () => `msg-${++messageSeq}`
 
+// บทสนทนาล่าสุด เก็บไว้นอก component เพราะหน้าต่างแชตลอยกับหน้า /chat เป็นคนละ instance
+// กดขยายจากหน้าต่างเล็กไปหน้าเต็ม (หรือกลับมา) ต้องเห็นบทสนทนาชุดเดียวกัน ไม่เริ่มใหม่
+// อยู่ในหน่วยความจำเท่านั้น รีเฟรชหน้าแล้วหายเหมือนเดิม
+let savedMessages = []
+
 // embedded = แสดงในหน้าต่างแชตลอย (components/ChatButton) — ตัดกรอบและระยะขอบของหน้าเต็มออก ให้สูงเท่ากล่องที่ครอบ
 const ChatAdvisor = ({ embedded = false }) => {
-  const [messages, setMessages] = useState([])
+  // คำตอบที่ยังพิมพ์ไม่จบตอนสลับหน้า จะไม่มีใครมาปลดธง streaming ให้ จึงปลดตรงนี้ ปุ่มให้คะแนนจะได้ขึ้น
+  const [messages, setMessages] = useState(() =>
+    savedMessages.map((m) => (m.streaming ? { ...m, streaming: false } : m))
+  )
+  useEffect(() => { savedMessages = messages }, [messages])
   const [inputText, setInputText] = useState('')
   // ตัวเลือกโมเดลที่หลังบ้านอนุญาต — ว่างไว้ก่อน ถ้าถามไม่ได้ก็ไม่แสดงปุ่มเลย
   // (หลังบ้านรุ่นเก่าไม่มีเส้นทางนี้ หน้าเว็บต้องยังใช้งานได้เหมือนเดิม)
