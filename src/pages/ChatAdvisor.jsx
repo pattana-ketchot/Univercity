@@ -12,8 +12,6 @@ import {
   Bot,
   User,
   Send,
-  Paperclip,
-  Mic,
   Sparkles,
   Code,
   GraduationCap,
@@ -469,17 +467,6 @@ const ChatAdvisor = ({ embedded = false }) => {
                 </div>
               )}
               <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* แนบไฟล์/อัดเสียง ยังเป็นปุ่มเปล่ารอฟีเจอร์ — ซ่อนบนมือถือเพื่อคืนความกว้างให้ช่องพิมพ์
-                    ถ้าโชว์ทั้งสองปุ่มที่ขนาดนิ้ว 44px ช่องพิมพ์บนจอ 360px จะเหลือแค่ ~162px */}
-                <button
-                  disabled
-                  className="hidden sm:flex w-11 h-11 items-center justify-center text-gray-300 cursor-not-allowed transition-colors flex-shrink-0"
-                  aria-label="แนบไฟล์ (เร็วๆ นี้)"
-                  title="เร็วๆ นี้"
-                >
-                  <Paperclip className="w-5 h-5" />
-                </button>
-
                 <div className="flex-1 relative min-w-0">
                   <textarea
                     ref={inputRef}
@@ -492,15 +479,6 @@ const ChatAdvisor = ({ embedded = false }) => {
                     style={{ minHeight: '44px' }}
                   />
                 </div>
-
-                <button
-                  disabled
-                  className="hidden sm:flex w-11 h-11 items-center justify-center text-gray-300 cursor-not-allowed transition-colors flex-shrink-0"
-                  aria-label="อัดเสียง (เร็วๆ นี้)"
-                  title="เร็วๆ นี้"
-                >
-                  <Mic className="w-5 h-5" />
-                </button>
 
                 <button
                   onClick={handleSend}
