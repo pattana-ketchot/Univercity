@@ -36,7 +36,7 @@ const MissedQuestions = ({ days }) => {
       <div className="border-b border-gray-100 px-5 py-4">
         <h3 className="text-sm font-bold text-gray-900">คำถามที่ระบบตอบพลาด</h3>
         <p className="mt-1 text-xs text-gray-400">
-          เก็บเฉพาะข้อความคำถาม ไม่เก็บว่าใครถาม · ข้อมูลเก่ากว่า 90 วันถูกลบอัตโนมัติ
+          เก็บเฉพาะข้อความคำถาม ไม่เก็บว่าใครถาม · คำถามเดียวกันรวมเป็นแถวเดียว · ข้อมูลเก่ากว่า 90 วันถูกลบอัตโนมัติ
         </p>
       </div>
 
@@ -51,10 +51,12 @@ const MissedQuestions = ({ days }) => {
       {items.length > 0 && (
         <ul className="divide-y divide-gray-100">
           {items.map((item, i) => (
-            <li key={`${item.created_at}-${i}`} className="px-5 py-3">
+            <li key={`${item.kind}-${item.question}-${i}`} className="px-5 py-3">
               <p className="break-words text-sm text-gray-800">{item.question}</p>
               <p className="mt-1 text-xs text-gray-400">
-                {KIND_LABEL[item.kind] || item.kind} · {formatWhen(item.created_at)}
+                {KIND_LABEL[item.kind] || item.kind}
+                {/* หลังบ้านรวมคำถามที่ข้อความเหมือนกันเป็นแถวเดียว แล้วบอกจำนวนครั้ง */}
+                {item.count > 1 ? ` · ${item.count} ครั้ง` : ''} · ล่าสุด {formatWhen(item.created_at)}
               </p>
             </li>
           ))}
