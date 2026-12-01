@@ -46,10 +46,15 @@ export const isReasonKey = (key) => REASON_KEYS.includes(key)
  *
  * ใช้เกณฑ์เดียวกับ components/AnswerActions ที่ตัดสินว่าจะขึ้นปุ่มเอกสารหรือไม่
  * คือต้องมี id ของเอกสารที่หลังบ้านยืนยันมาแล้ว ไม่ใช่เดาจากข้อความที่ AI ตอบ
+ *
+ * ที่มาชนิดหน้าเว็บ (ข่าวของคณะ) นับด้วย — ต้องมี url ที่หลังบ้านส่งมาในช่อง webSources
  */
 export const hasCitation = (source) => {
   const listed = Array.isArray(source?.sources) ? source.sources.filter((s) => s && s.id) : []
-  return listed.length > 0 || Boolean(source?.documentId)
+  const web = Array.isArray(source?.webSources)
+    ? source.webSources.filter((w) => w && typeof w.url === 'string' && w.url !== '')
+    : []
+  return listed.length > 0 || web.length > 0 || Boolean(source?.documentId)
 }
 
 /**

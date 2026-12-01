@@ -40,13 +40,8 @@ const decodeUtf8Base64 = (value) => {
   return new TextDecoder('utf-8').decode(bytes)
 }
 
-/**
- * อ่านรายการที่มาจากท้ายสตรีม — คืนรูปเดียวกับ header X-Sources ที่ AnswerActions ใช้อยู่
- *
- * อ่านไม่ออกก็คืนรายการว่าง ไม่โยนข้อผิดพลาด เพราะที่มาเป็นของเสริมของคำตอบ
- * ถ้าทำให้หน้าแชตพังก็ไม่คุ้มกันเลย
- */
-export const parseSourcesTrailer = (text) => {
+/** รายการดิบจากท้ายสตรีม — อ่านไม่ออกคืนรายการว่าง ไม่โยนข้อผิดพลาด */
+const trailerItems = (text) => {
   const raw = String(text ?? '')
   const at = raw.indexOf(SOURCES_MARK)
   if (at < 0) return []
@@ -55,23 +50,60 @@ export const parseSourcesTrailer = (text) => {
   if (end < 0) return []
   try {
     const parsed = JSON.parse(decodeUtf8Base64(rest.slice(0, end)))
-    const items = Array.isArray(parsed?.sources) ? parsed.sources : []
-    // ต้องมีรหัสเอกสารเท่านั้นจึงจะเอาไปทำปุ่มได้ — ไม่มีรหัส = เปิดไม่ได้ = ไม่ใช่ที่มา
-    return items
-      .filter((s) => s && typeof s.id === 'string' && s.id.trim() !== '')
-      .map((s) => ({
-        id: s.id,
-        page: Number.isInteger(s.page) && s.page > 0 ? s.page : null,
-        file: typeof s.file === 'string' ? s.file : '',
-        programme: typeof s.programme === 'string' ? s.programme : '',
-        // ที่อยู่ต้นทางของ "ไฟล์" ไม่ใช่แหล่งของเนื้อหาที่ตอบ — เก็บไว้เป็นข้อมูลประกอบ
-        // ห้ามเอาไปแสดงแทนปุ่มเอกสาร (ดูรายงาน ANSWER_SOURCE_DOCUMENT_WEB_REVIEW)
-        originUrl: typeof s.origin_url === 'string' ? s.origin_url : '',
-        originPageUrl: typeof s.origin_page_url === 'string' ? s.origin_page_url : ''
-      }))
+    return Array.isArray(parsed?.sources) ? parsed.sources : []
   } catch {
     return []
   }
+}
+
+/**
+ * อ่านรายการที่มาจากท้ายสตรีม — คืนรูปเดียวกับ header X-Sources ที่ AnswerActions ใช้อยู่
+ *
+ * อ่านไม่ออกก็คืนรายการว่าง ไม่โยนข้อผิดพลาด เพราะที่มาเป็นของเสริมของคำตอบ
+ * ถ้าทำให้หน้าแชตพังก็ไม่คุ้มกันเลย
+ */
+export const parseSourcesTrailer = (text) =>
+  // ต้องมีรหัสเอกสารเท่านั้นจึงจะเอาไปทำปุ่มได้ — ไม่มีรหัส = เปิดไม่ได้ = ไม่ใช่ที่มา
+  // รายการชนิดหน้าเว็บไม่มีวันเป็นปุ่มเอกสาร แม้จะมีช่อง id หลุดมา (ดู parseWebSourcesTrailer)
+  trailerItems(text)
+    .filter((s) => s && s.type !== 'web' && typeof s.id === 'string' && s.id.trim() !== '')
+    .map((s) => ({
+      id: s.id,
+      page: Number.isInteger(s.page) && s.page > 0 ? s.page : null,
+      file: typeof s.file === 'string' ? s.file : '',
+      programme: typeof s.programme === 'string' ? s.programme : '',
+      // ที่อยู่ต้นทางของ "ไฟล์" ไม่ใช่แหล่งของเนื้อหาที่ตอบ — เก็บไว้เป็นข้อมูลประกอบ
+      // ห้ามเอาไปแสดงแทนปุ่มเอกสาร (ดูรายงาน ANSWER_SOURCE_DOCUMENT_WEB_REVIEW)
+      originUrl: typeof s.origin_url === 'string' ? s.origin_url : '',
+      originPageUrl: typeof s.origin_page_url === 'string' ? s.origin_page_url : ''
+    }))
+
+// ที่มาชนิดหน้าเว็บเปิดได้เฉพาะหน้าของเว็บคณะ — มี / ปิดท้ายกันโฮสต์อย่าง sci.pnru.ac.th.evil.example
+// หลังบ้านกรองด่านเดียวกันนี้มาแล้ว (web_compat._trailer_items) ตรวจซ้ำเพราะค่านี้กลายเป็น href
+export const FACULTY_SITE_PREFIX = 'https://sci.pnru.ac.th/'
+
+export const isFacultyUrl = (url) => typeof url === 'string' && url.startsWith(FACULTY_SITE_PREFIX)
+
+/**
+ * อ่านที่มาชนิดหน้าเว็บ (ข่าวของคณะ) จากท้ายสตรีม — แยกรายการจากเอกสารโดยเจตนา
+ *
+ * รายการชนิดนี้ **ไม่มีรหัสเอกสาร** ถ้าปนไปกับรายการเอกสารจะกลายเป็นลิงก์เปิด PDF ที่เปิดไม่ได้
+ * URL มาจากแถวในฐานข้อมูลของหลังบ้าน ไม่ใช่จากข้อความที่ AI เขียน
+ */
+export const parseWebSourcesTrailer = (text) =>
+  trailerItems(text)
+    .filter((s) => s && s.type === 'web' && isFacultyUrl(s.url))
+    .map((s) => ({
+      url: s.url,
+      title: typeof s.title === 'string' ? s.title : '',
+      publishedText: typeof s.published_text === 'string' ? s.published_text : ''
+    }))
+
+/** ข้อความบนปุ่มของที่มาชนิดหน้าเว็บ — ชื่อข่าวยาวได้มาก จึงตัดให้พอดีปุ่ม */
+export const webSourceLabel = (title, max = 60) => {
+  const clean = String(title ?? '').trim()
+  if (!clean) return 'ดูหน้าเว็บต้นทาง'
+  return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean
 }
 
 /**
@@ -79,19 +111,26 @@ export const parseSourcesTrailer = (text) => {
  * (คำตอบจากการค้นเอกสาร) ให้เหลือชุดเดียวที่ AnswerActions ใช้
  *
  * ท้ายสตรีมมาทีหลังและเป็นผลของการคัดหน้าที่รองรับคำตอบจริง จึงชนะเมื่อมีทั้งสองทาง
+ * ที่มาชนิดหน้าเว็บอยู่ในช่อง webSources แยกจาก sources ซึ่งเป็นของปุ่มเอกสารเท่านั้น
  */
-export const mergeAnswerSources = (headerSource, trailerSources) => {
+export const mergeAnswerSources = (headerSource, trailerSources, webSources) => {
   const listed = Array.isArray(trailerSources) ? trailerSources : []
-  if (listed.length === 0) return headerSource
+  const web = Array.isArray(webSources) ? webSources : []
+  if (listed.length === 0 && web.length === 0) return headerSource
   return {
     ...(headerSource || {}),
-    sources: listed.map((s) => ({
-      id: s.id,
-      page: s.page,
-      file: s.file,
-      programme: s.programme
-    })),
-    // เก็บรายการเต็ม (รวมที่อยู่ต้นทางของไฟล์) ไว้ให้ส่วนอื่นใช้ต่อได้โดยไม่กระทบปุ่ม
-    sourceDetails: listed
+    ...(listed.length > 0
+      ? {
+          sources: listed.map((s) => ({
+            id: s.id,
+            page: s.page,
+            file: s.file,
+            programme: s.programme
+          })),
+          // เก็บรายการเต็ม (รวมที่อยู่ต้นทางของไฟล์) ไว้ให้ส่วนอื่นใช้ต่อได้โดยไม่กระทบปุ่ม
+          sourceDetails: listed
+        }
+      : {}),
+    ...(web.length > 0 ? { webSources: web } : {})
   }
 }

@@ -14,9 +14,12 @@ import assert from 'node:assert/strict'
 
 import {
   SOURCES_MARK,
+  isFacultyUrl,
   mergeAnswerSources,
   parseSourcesTrailer,
-  stripSourcesTrailer
+  parseWebSourcesTrailer,
+  stripSourcesTrailer,
+  webSourceLabel
 } from '../src/lib/answerSources.js'
 
 const trailerOf = (payload) => {
@@ -99,4 +102,87 @@ test('ไม่มีที่มาจากท้ายสตรีม ให�
 test('รูปของรายการตรงกับที่ปุ่มเอกสารใช้ (id · page · file · programme)', () => {
   const merged = mergeAnswerSources(null, parseSourcesTrailer(ANSWER + trailerOf(PAYLOAD)))
   assert.deepEqual(Object.keys(merged.sources[0]).sort(), ['file', 'id', 'page', 'programme'])
+})
+
+// ── ที่มาชนิดหน้าเว็บ (ข่าวของคณะ) ─────────────────────────────────────
+//
+// สิ่งที่ต้องพิสูจน์: รายการเว็บไม่มีวันกลายเป็นปุ่ม PDF · ลิงก์ออกได้เฉพาะเว็บคณะ ·
+// พฤติกรรมของรายการเอกสารไม่เปลี่ยน
+
+const NEWS_URL = 'https://sci.pnru.ac.th/sciconnect_detail.php?slug=ai-workshop'
+const MIXED = {
+  sources: [
+    PAYLOAD.sources[0],
+    { type: 'web', url: NEWS_URL, title: 'คณะจัดอบรมปัญญาประดิษฐ์', published_text: '27 พ.ย. 2569' }
+  ]
+}
+
+test('รายการเว็บแยกออกมาเป็นอีกรายการ ไม่ปนกับรายการเอกสาร', () => {
+  const text = ANSWER + trailerOf(MIXED)
+  assert.deepEqual(parseSourcesTrailer(text).map((s) => s.id), ['doc-1'])
+  assert.deepEqual(parseWebSourcesTrailer(text), [
+    { url: NEWS_URL, title: 'คณะจัดอบรมปัญญาประดิษฐ์', publishedText: '27 พ.ย. 2569' }
+  ])
+})
+
+test('รายการเว็บที่มีช่อง id หลุดมา ต้องไม่กลายเป็นปุ่มเอกสาร', () => {
+  const text = 'x' + trailerOf({ sources: [{ type: 'web', id: 'ไม่ใช่เอกสาร', url: NEWS_URL, title: 'ข่าว' }] })
+  assert.deepEqual(parseSourcesTrailer(text), [])
+  assert.equal(parseWebSourcesTrailer(text).length, 1)
+})
+
+test('ลิงก์ที่ไม่ใช่ https://sci.pnru.ac.th/ ถูกตัดทิ้ง', () => {
+  const bad = [
+    'https://example.com/news',
+    'http://sci.pnru.ac.th/x',
+    'https://sci.pnru.ac.th.evil.example/x',
+    'https://sci.pnru.ac.th',
+    'javascript:alert(1)',
+    '',
+    null,
+    42
+  ].map((url) => ({ type: 'web', url, title: 'ข่าว' }))
+  assert.deepEqual(parseWebSourcesTrailer('x' + trailerOf({ sources: bad })), [])
+  // รายการที่ไม่ได้ระบุชนิด web ไม่นับ แม้ URL จะถูก
+  assert.deepEqual(parseWebSourcesTrailer('x' + trailerOf({ sources: [{ url: NEWS_URL }] })), [])
+  assert.equal(isFacultyUrl(NEWS_URL), true)
+})
+
+test('ท้ายสตรีมที่อ่านไม่ออก รายการเว็บก็ว่าง ไม่ throw', () => {
+  assert.deepEqual(parseWebSourcesTrailer(`x${SOURCES_MARK}ไม่ใช่ base64>>>`), [])
+  assert.deepEqual(parseWebSourcesTrailer(ANSWER), [])
+  assert.deepEqual(parseWebSourcesTrailer(undefined), [])
+})
+
+test('รวมที่มา: รายการเว็บอยู่ในช่อง webSources ไม่แตะ sources ของปุ่มเอกสาร', () => {
+  const text = ANSWER + trailerOf(MIXED)
+  const merged = mergeAnswerSources(null, parseSourcesTrailer(text), parseWebSourcesTrailer(text))
+  assert.deepEqual(merged.sources.map((s) => s.id), ['doc-1'])
+  assert.deepEqual(merged.webSources.map((w) => w.url), [NEWS_URL])
+  assert.ok(merged.sources.every((s) => !('url' in s)))
+})
+
+test('คำตอบที่มีแต่ที่มาเว็บ: ได้ webSources และที่มาจาก header ยังอยู่ตามเดิม', () => {
+  const header = { documentId: '', page: null, sources: [] }
+  const text = 'ข่าว' + trailerOf({ sources: [MIXED.sources[1]] })
+  const merged = mergeAnswerSources(header, parseSourcesTrailer(text), parseWebSourcesTrailer(text))
+  assert.deepEqual(merged.sources, [])
+  assert.equal(merged.sourceDetails, undefined)
+  assert.equal(merged.webSources.length, 1)
+})
+
+test('ไม่มีรายการเว็บ ผลรวมเหมือนเดิมทุกช่อง (ไม่มีช่อง webSources โผล่มา)', () => {
+  const header = { documentId: 'doc-9', page: 3 }
+  assert.equal(mergeAnswerSources(header, [], []), header)
+  const merged = mergeAnswerSources(header, parseSourcesTrailer(ANSWER + trailerOf(PAYLOAD)), [])
+  assert.equal('webSources' in merged, false)
+  assert.deepEqual(Object.keys(merged).sort(), ['documentId', 'page', 'sourceDetails', 'sources'])
+})
+
+test('ข้อความบนปุ่มของที่มาเว็บ: ใช้ชื่อข่าว ตัดเมื่อยาวเกิน และมีค่าสำรองเมื่อไม่มีชื่อ', () => {
+  assert.equal(webSourceLabel('ข่าวสั้น'), 'ข่าวสั้น')
+  const long = 'ก'.repeat(200)
+  assert.equal(webSourceLabel(long), `${'ก'.repeat(60)}…`)
+  assert.equal(webSourceLabel(''), 'ดูหน้าเว็บต้นทาง')
+  assert.equal(webSourceLabel(undefined), 'ดูหน้าเว็บต้นทาง')
 })

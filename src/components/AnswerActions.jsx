@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { FileText, GraduationCap, Globe, Building2 } from 'lucide-react'
+import { FileText, GraduationCap, Globe, Building2, ExternalLink } from 'lucide-react'
 import { FACULTY_URL, resolveProgramme } from '../data/programmeLinks'
+import { isFacultyUrl, webSourceLabel } from '../lib/answerSources'
 
 // ปุ่ม "ข้อมูลเพิ่มเติม" ใต้คำตอบ AI — พาไปดูเอกสารต้นฉบับและข้อมูลสาขาต่อ
 //
@@ -8,6 +9,7 @@ import { FACULTY_URL, resolveProgramme } from '../data/programmeLinks'
 // ---------------
 // แสดงเฉพาะปุ่มที่มีข้อมูลจริงเท่านั้น
 //   - ปุ่มเอกสาร ขึ้นเมื่อหลังบ้านส่ง document id ที่ยืนยันแล้วมาเท่านั้น
+//   - ปุ่มหน้าเว็บต้นทาง (ข่าวของคณะ) ขึ้นเมื่อหลังบ้านส่ง URL ของเว็บคณะมาในรายการชนิด web เท่านั้น
 //   - ปุ่มสาขาและเว็บไซต์สาขา ขึ้นเมื่อ resolve ชื่อหลักสูตรเป็นสาขาใน Supabase ได้เท่านั้น
 //   - resolve ไม่ได้ = ไม่แสดง ไม่เดา ไม่เอาชื่อจากข้อความที่ AI ตอบมาใช้
 // ถามเรื่องทั่วไปที่ไม่มีที่มา จะไม่มีปุ่มไหนขึ้นเลย และไม่แสดงกล่องนี้
@@ -45,8 +47,13 @@ const AnswerActions = ({ source, compact = false }) => {
   // ปุ่มสาขาใช้ชื่อหลักสูตรของฉบับแรก — ทุกฉบับที่อ้างถึงเป็นสาขาเดียวกัน ต่างกันแค่ปีที่ปรับปรุง
   const programme = resolveProgramme(source?.programme || documents[0]?.programme)
 
+  // ที่มาชนิดหน้าเว็บ (ข่าวของคณะ) — แยกจาก documents เพราะไม่มีรหัสเอกสาร เปิดเป็นลิงก์ออกนอก
+  // ตรวจ URL ซ้ำตรงนี้เพราะค่านี้กลายเป็น href โดยตรง
+  const webSources = (Array.isArray(source?.webSources) ? source.webSources : [])
+    .filter((w) => w && isFacultyUrl(w.url))
+
   // ไม่มีอะไรยืนยันได้เลยก็ไม่ต้องขึ้นกล่อง — เว็บไซต์คณะอย่างเดียวไม่คุ้มที่จะรบกวนสายตา
-  if (documents.length === 0 && !programme) return null
+  if (documents.length === 0 && webSources.length === 0 && !programme) return null
 
   return (
     <div className="mt-3 border-t border-gray-200 pt-3">
@@ -72,6 +79,26 @@ const AnswerActions = ({ source, compact = false }) => {
                   {doc.page ? ` · หน้า ${doc.page}` : ''}
                 </span>
               )}
+            </span>
+          </a>
+        ))}
+
+        {webSources.map((web) => (
+          <a
+            key={web.url}
+            href={web.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={web.title || undefined}
+            className={`${BASE} border-pnru/30 bg-[#E8F5F1] text-pnru hover:bg-[#d9ece5]`}
+          >
+            <ExternalLink className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words text-left">
+              {webSourceLabel(web.title)}
+              <span className="block text-xs font-normal text-pnru/70">
+                เว็บไซต์คณะ
+                {web.publishedText ? ` · เผยแพร่ ${web.publishedText}` : ''}
+              </span>
             </span>
           </a>
         ))}

@@ -29,6 +29,18 @@ test('รายการที่ไม่มี id ไม่นับว่า�
   assert.equal(hasCitation({ sources: [{ file: 'มคอ.2 บางฉบับ' }, null] }), false)
 })
 
+test('คำตอบที่อ้างหน้าเว็บคณะ (ข่าว) นับว่ามีที่มา', () => {
+  const url = 'https://sci.pnru.ac.th/sciconnect_detail.php?slug=a'
+  assert.equal(hasCitation({ webSources: [{ url, title: 'ข่าว' }] }), true)
+  assert.equal(hasCitation({ sources: [], webSources: [{ url }] }), true)
+  assert.deepEqual(feedbackPayload({ webSources: [{ url }] }, true), { helpful: true, cited: true })
+})
+
+test('รายการเว็บที่ไม่มี url ไม่นับว่ามีที่มา', () => {
+  assert.equal(hasCitation({ webSources: [{ title: 'ข่าวที่ไม่มีลิงก์' }, null, { url: '' }] }), false)
+  assert.equal(hasCitation({ webSources: 'ไม่ใช่รายการ' }), false)
+})
+
 test('มีแต่ชื่อหลักสูตร ไม่มีเอกสาร ไม่นับว่าอ้างเอกสาร', () => {
   assert.equal(hasCitation({ programme: 'วิทยาการคอมพิวเตอร์' }), false)
 })

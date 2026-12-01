@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import AnswerActions from '../components/AnswerActions'
 import AnswerFeedback from '../components/AnswerFeedback'
-import { mergeAnswerSources, parseSourcesTrailer, stripSourcesTrailer } from '../lib/answerSources'
+import {
+  mergeAnswerSources,
+  parseSourcesTrailer,
+  parseWebSourcesTrailer,
+  stripSourcesTrailer
+} from '../lib/answerSources'
 import {
   Briefcase,
   Bot,
@@ -237,7 +242,11 @@ const ChatAdvisor = ({ embedded = false }) => {
       // ที่มาที่รองรับคำตอบมาถึงตอนนี้เท่านั้น (หลังบ้านคัดหน้าที่รองรับหลังเขียนคำตอบจบ)
       // จึงอัปเดตช่อง source ของใบล่าสุดพร้อมกันไปเลย ปุ่มเอกสารจะขึ้นตอนคำตอบจบ
       if (started) {
-        const withSources = mergeAnswerSources(source, parseSourcesTrailer(content))
+        const withSources = mergeAnswerSources(
+          source,
+          parseSourcesTrailer(content),
+          parseWebSourcesTrailer(content)
+        )
         setMessages(prev => {
           const updated = [...prev]
           const last = updated[updated.length - 1]
