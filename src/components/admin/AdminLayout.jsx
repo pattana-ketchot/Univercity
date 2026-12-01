@@ -79,14 +79,12 @@ const NAV_ITEMS = [
   { id: 'news', label: 'ข่าวสาร', icon: Newspaper, to: '/admin/dashboard?tab=news', enabled: true },
   { id: 'site-sync', label: 'ตรวจข้อมูลจากเว็บคณะ', icon: RefreshCw, to: '/admin/site-sync', enabled: true, adminOnly: true },
   // ปิดไว้ชั่วคราว — หน้าตั้งค่า AI ยังอยู่ระหว่างพัฒนา ของที่ขึ้นอยู่ตอนนี้มีแค่ช่องชื่อโมเดล
-  // เปิดคืนด้วยการเปลี่ยน enabled กลับเป็น true (เส้นทาง /admin/ai-settings พาไปแดชบอร์ดระหว่างนี้)
-  { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: false, adminOnly: true },
-  // สองหน้านี้ยังเป็นแค่ข้อความ "กำลังพัฒนา" จึงซ่อนจากเมนูจนกว่าจะมีฟังก์ชันจริง เปิดคืนด้วย enabled: true
-  { id: 'settings', label: 'ตั้งค่าระบบ', icon: Settings, to: '/admin/settings', enabled: false, adminOnly: true },
+  { id: 'ai-settings', label: 'ตั้งค่า AI', icon: Bot, to: '/admin/ai-settings', enabled: true, adminOnly: true },
+  { id: 'settings', label: 'ตั้งค่าระบบ', icon: Settings, to: '/admin/settings', enabled: true, adminOnly: true },
   // คะแนนที่ผู้ใช้กดใต้คำตอบของหน้าแชต — ไม่ใช่ adminOnly เพราะไม่มีข้อมูลส่วนบุคคล
   // และคนที่ควรเห็นที่สุดคือคนที่ดูแลเนื้อหา ซึ่งเป็น editor ได้
   { id: 'answer-feedback', label: 'คะแนนคำตอบ', icon: ThumbsUp, to: '/admin/answer-feedback', enabled: true },
-  { id: 'logs', label: 'ประวัติการใช้งาน', icon: ScrollText, to: '/admin/logs', enabled: false, adminOnly: true }
+  { id: 'logs', label: 'ประวัติการใช้งาน', icon: ScrollText, to: '/admin/logs', enabled: true, adminOnly: true }
 ]
 
 // Sidebar + Topbar shell ใช้ร่วมกันทุกหน้า Admin (responsive: drawer บนมือถือ)
