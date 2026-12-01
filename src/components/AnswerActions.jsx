@@ -19,7 +19,8 @@ const BASE =
 const pdfUrl = (documentId, page) =>
   `/api/documents/${documentId}/pdf${page ? `#page=${page}` : ''}`
 
-const AnswerActions = ({ source }) => {
+// compact = อยู่ในหน้าต่างแชตลอยซึ่งแคบ จึงเรียงปุ่มลงมาแถวเดียวเสมอ ไม่แบ่งคอลัมน์ตามความกว้างจอ
+const AnswerActions = ({ source, compact = false }) => {
   // คำตอบที่อ้างหลายฉบับส่ง sources มาทั้งรายการ ส่วนคำตอบฉบับเดียวยังใช้ค่าเดิม
   // รวมเป็นรายการเดียวกันตรงนี้ เพื่อให้ส่วนที่วาดปุ่มไม่ต้องรู้ว่ามาจากทางไหน
   //
@@ -52,7 +53,7 @@ const AnswerActions = ({ source }) => {
       <p className="mb-2 text-xs font-semibold text-gray-500">ข้อมูลเพิ่มเติม</p>
 
       {/* มือถือเรียงลงมาทีละปุ่ม พอมีที่ค่อยแบ่งคอลัมน์ ปุ่มยืดเต็มช่องเพื่อให้ขอบตรงกัน */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={compact ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4'}>
         {documents.map((doc) => (
           <a
             key={`${doc.id}-${doc.page || 0}`}

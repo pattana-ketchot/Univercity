@@ -53,7 +53,8 @@ const stageFor = (seconds, stages = WAIT_STAGES) => {
 let messageSeq = 0
 const nextMessageId = () => `msg-${++messageSeq}`
 
-const ChatAdvisor = () => {
+// embedded = แสดงในหน้าต่างแชตลอย (components/ChatButton) — ตัดกรอบและระยะขอบของหน้าเต็มออก ให้สูงเท่ากล่องที่ครอบ
+const ChatAdvisor = ({ embedded = false }) => {
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
   // ตัวเลือกโมเดลที่หลังบ้านอนุญาต — ว่างไว้ก่อน ถ้าถามไม่ได้ก็ไม่แสดงปุ่มเลย
@@ -290,12 +291,12 @@ const ChatAdvisor = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={embedded ? 'h-full' : 'min-h-screen bg-gray-50'}>
 
-      <div className="max-w-[1150px] mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6">
-        <div className="chat-shell flex">
+      <div className={embedded ? 'h-full' : 'max-w-[1150px] mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6'}>
+        <div className={embedded ? 'flex h-full' : 'chat-shell flex'}>
           {/* Chat Window */}
-          <main className="flex-1 bg-white border border-gray-300 rounded-xl flex flex-col overflow-hidden">
+          <main className={`flex-1 bg-white flex flex-col overflow-hidden ${embedded ? '' : 'border border-gray-300 rounded-xl'}`}>
             {/* Chat Header */}
             <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200">
               <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -322,7 +323,7 @@ const ChatAdvisor = () => {
                   </p>
 
                   {/* Quick Prompts */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-2xl w-full">
+                  <div className={`grid grid-cols-1 gap-3 max-w-2xl w-full ${embedded ? '' : 'md:grid-cols-2'}`}>
                     {quickPrompts.map((prompt, index) => {
                       const IconComponent = prompt.icon
                       return (
@@ -350,7 +351,7 @@ const ChatAdvisor = () => {
                     >
                       {/* บนมือถือให้ฟองข้อความกว้างขึ้น ไม่งั้นปุ่ม "ข้อมูลเพิ่มเติม" เหลือกว้างแค่ ~160px
                           จอ sm ขึ้นไปใช้ 80% เท่าเดิมตามดีไซน์ */}
-                      <div className={`flex gap-3 max-w-[92%] sm:max-w-[80%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                      <div className={`flex gap-3 max-w-[92%] ${embedded ? '' : 'sm:max-w-[80%]'} ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
                         {/* Avatar */}
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                           msg.role === 'user' ? 'bg-gray-300' : 'bg-[#E8F5F1]'
@@ -370,7 +371,7 @@ const ChatAdvisor = () => {
                         }`}>
                           <div className="text-sm whitespace-pre-wrap">{msg.content}</div>
 
-                          {msg.role === 'assistant' && <AnswerActions source={msg.source} />}
+                          {msg.role === 'assistant' && <AnswerActions source={msg.source} compact={embedded} />}
 
                           {msg.role === 'assistant' && !msg.streaming && !msg.error && (
                             <AnswerFeedback
